@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NeuroAtlas Correlate Viewer — MNI152 v1</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"></div>
+          <div>
+            <h1>NeuroAtlas Correlate Viewer</h1>
+            <span class="subtitle">MNI152 1 mm (182×218×182) · Educational MVP · Zero PHI</span>
+          </div>
+        </div>
+        <div class="topbar-controls">
+          <div class="coord-readout" id="coord-readout" title="Current MNI152 crosshair coordinates">
+            <span class="coord-label">MNI</span>
+            <span id="coord-x">0.0</span>,
+            <span id="coord-y">0.0</span>,
+            <span id="coord-z">0.0</span>
+            <span class="coord-unit">mm</span>
+          </div>
+          <button id="btn-convention" class="btn-chip" title="Toggle radiological (L on right) vs. neurological (L on left) display">
+            Radiological (L↔R)
+          </button>
+          <button id="btn-reset" class="btn-chip" title="Reset crosshair and view (R)">
+            Reset View
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="sidebar" id="layer-panel" aria-label="Layers and controls"></aside>
+
+        <main class="viewer-shell">
+          <div class="canvas-wrap">
+            <canvas id="gl-canvas"></canvas>
+            <div class="loading-overlay" id="loading-overlay">
+              <div class="spinner"></div>
+              <div class="loading-text" id="loading-text">Loading MNI152 template &amp; atlases…</div>
+            </div>
+          </div>
+          <footer class="status-bar">
+            <span id="status-hover">Click or drag in any view to snap crosshair across 3D, axial, coronal, and sagittal panes.</span>
+            <span class="status-edu">Education only · Not for clinical diagnosis</span>
+          </footer>
+        </main>
+
+        <aside class="inspector" id="pearl-card" aria-label="Anatomical pearl card"></aside>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

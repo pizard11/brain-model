@@ -1,0 +1,1892 @@
+{
+  "version": "1.0",
+  "space": "MNI152NLin6Asym (FSL 1mm)",
+  "dimensions": [
+    182,
+    218,
+    182
+  ],
+  "affineNote": "Exact FSL MNI152 1mm affine: diag(-1, 1, 1, 1) with translation (90, -126, -72); axcodes LAS; qform_code=4, sform_code=4.",
+  "harvardOxford": [
+    {
+      "id": 1,
+      "code": "HO001",
+      "name": "Left Frontal Pole",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        94,
+        94
+      ]
+    },
+    {
+      "id": 2,
+      "code": "HO002",
+      "name": "Right Frontal Pole",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        128,
+        194
+      ]
+    },
+    {
+      "id": 3,
+      "code": "HO003",
+      "name": "Left Insular Cortex",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        170,
+        224,
+        94
+      ]
+    },
+    {
+      "id": 4,
+      "code": "HO004",
+      "name": "Right Insular Cortex",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        101,
+        182
+      ]
+    },
+    {
+      "id": 5,
+      "code": "HO005",
+      "name": "Left Superior Frontal Gyrus",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        224,
+        203
+      ]
+    },
+    {
+      "id": 6,
+      "code": "HO006",
+      "name": "Right Superior Frontal Gyrus",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        151,
+        101
+      ]
+    },
+    {
+      "id": 7,
+      "code": "HO007",
+      "name": "Left Middle Frontal Gyrus",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        127,
+        94,
+        224
+      ]
+    },
+    {
+      "id": 8,
+      "code": "HO008",
+      "name": "Right Middle Frontal Gyrus",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        105,
+        194,
+        101
+      ]
+    },
+    {
+      "id": 9,
+      "code": "HO009",
+      "name": "Left Inferior Frontal Gyrus pars triangularis",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        94,
+        138
+      ]
+    },
+    {
+      "id": 10,
+      "code": "HO010",
+      "name": "Right Inferior Frontal Gyrus pars triangularis",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        159,
+        194
+      ]
+    },
+    {
+      "id": 11,
+      "code": "HO011",
+      "name": "Left Inferior Frontal Gyrus pars opercularis",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        214,
+        224,
+        94
+      ]
+    },
+    {
+      "id": 12,
+      "code": "HO012",
+      "name": "Right Inferior Frontal Gyrus pars opercularis",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        174,
+        101,
+        194
+      ]
+    },
+    {
+      "id": 13,
+      "code": "HO013",
+      "name": "Left Precentral Gyrus",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        224,
+        159
+      ]
+    },
+    {
+      "id": 14,
+      "code": "HO014",
+      "name": "Right Precentral Gyrus",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        120,
+        101
+      ]
+    },
+    {
+      "id": 15,
+      "code": "HO015",
+      "name": "Left Temporal Pole",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        105,
+        224
+      ]
+    },
+    {
+      "id": 16,
+      "code": "HO016",
+      "name": "Right Temporal Pole",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        136,
+        194,
+        101
+      ]
+    },
+    {
+      "id": 17,
+      "code": "HO017",
+      "name": "Left Superior Temporal Gyrus anterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        94,
+        181
+      ]
+    },
+    {
+      "id": 18,
+      "code": "HO018",
+      "name": "Right Superior Temporal Gyrus anterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        190,
+        194
+      ]
+    },
+    {
+      "id": 19,
+      "code": "HO019",
+      "name": "Left Superior Temporal Gyrus posterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        192,
+        94
+      ]
+    },
+    {
+      "id": 20,
+      "code": "HO020",
+      "name": "Right Superior Temporal Gyrus posterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        143,
+        101,
+        194
+      ]
+    },
+    {
+      "id": 21,
+      "code": "HO021",
+      "name": "Left Middle Temporal Gyrus anterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        224,
+        116
+      ]
+    },
+    {
+      "id": 22,
+      "code": "HO022",
+      "name": "Right Middle Temporal Gyrus anterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        101,
+        113
+      ]
+    },
+    {
+      "id": 23,
+      "code": "HO023",
+      "name": "Left Middle Temporal Gyrus posterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        149,
+        224
+      ]
+    },
+    {
+      "id": 24,
+      "code": "HO024",
+      "name": "Right Middle Temporal Gyrus posterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        167,
+        194,
+        101
+      ]
+    },
+    {
+      "id": 25,
+      "code": "HO025",
+      "name": "Left Middle Temporal Gyrus temporooccipital part",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        94,
+        224
+      ]
+    },
+    {
+      "id": 26,
+      "code": "HO026",
+      "name": "Right Middle Temporal Gyrus temporooccipital part",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        194,
+        166
+      ]
+    },
+    {
+      "id": 27,
+      "code": "HO027",
+      "name": "Left Inferior Temporal Gyrus anterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        148,
+        94
+      ]
+    },
+    {
+      "id": 28,
+      "code": "HO028",
+      "name": "Right Inferior Temporal Gyrus anterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        112,
+        101,
+        194
+      ]
+    },
+    {
+      "id": 29,
+      "code": "HO029",
+      "name": "Left Inferior Temporal Gyrus posterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        116,
+        224,
+        94
+      ]
+    },
+    {
+      "id": 30,
+      "code": "HO030",
+      "name": "Right Inferior Temporal Gyrus posterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        101,
+        144
+      ]
+    },
+    {
+      "id": 31,
+      "code": "HO031",
+      "name": "Left Inferior Temporal Gyrus temporooccipital part",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        192,
+        224
+      ]
+    },
+    {
+      "id": 32,
+      "code": "HO032",
+      "name": "Right Inferior Temporal Gyrus temporooccipital part",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        190,
+        101
+      ]
+    },
+    {
+      "id": 33,
+      "code": "HO033",
+      "name": "Left Postcentral Gyrus",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        180,
+        94,
+        224
+      ]
+    },
+    {
+      "id": 34,
+      "code": "HO034",
+      "name": "Right Postcentral Gyrus",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        194,
+        135
+      ]
+    },
+    {
+      "id": 35,
+      "code": "HO035",
+      "name": "Left Superior Parietal Lobule",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        105,
+        94
+      ]
+    },
+    {
+      "id": 36,
+      "code": "HO036",
+      "name": "Right Superior Parietal Lobule",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        121,
+        194
+      ]
+    },
+    {
+      "id": 37,
+      "code": "HO037",
+      "name": "Left Supramarginal Gyrus anterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        160,
+        224,
+        94
+      ]
+    },
+    {
+      "id": 38,
+      "code": "HO038",
+      "name": "Right Supramarginal Gyrus anterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        101,
+        175
+      ]
+    },
+    {
+      "id": 39,
+      "code": "HO039",
+      "name": "Left Supramarginal Gyrus posterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        224,
+        213
+      ]
+    },
+    {
+      "id": 40,
+      "code": "HO040",
+      "name": "Right Supramarginal Gyrus posterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        158,
+        101
+      ]
+    },
+    {
+      "id": 41,
+      "code": "HO041",
+      "name": "Left Angular Gyrus",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        137,
+        94,
+        224
+      ]
+    },
+    {
+      "id": 42,
+      "code": "HO042",
+      "name": "Right Angular Gyrus",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        194,
+        104
+      ]
+    },
+    {
+      "id": 43,
+      "code": "HO043",
+      "name": "Left Lateral Occipital Cortex superior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        94,
+        127
+      ]
+    },
+    {
+      "id": 44,
+      "code": "HO044",
+      "name": "Right Lateral Occipital Cortex superior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        152,
+        194
+      ]
+    },
+    {
+      "id": 45,
+      "code": "HO045",
+      "name": "Left Lateral Occipital Cortex inferior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        203,
+        224,
+        94
+      ]
+    },
+    {
+      "id": 46,
+      "code": "HO046",
+      "name": "Right Lateral Occipital Cortex inferior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        182,
+        101,
+        194
+      ]
+    },
+    {
+      "id": 47,
+      "code": "HO047",
+      "name": "Left Intracalcarine Cortex",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        224,
+        169
+      ]
+    },
+    {
+      "id": 48,
+      "code": "HO048",
+      "name": "Right Intracalcarine Cortex",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        127,
+        101
+      ]
+    },
+    {
+      "id": 49,
+      "code": "HO049",
+      "name": "Left Frontal Medial Cortex",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        95,
+        224
+      ]
+    },
+    {
+      "id": 50,
+      "code": "HO050",
+      "name": "Right Frontal Medial Cortex",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        128,
+        194,
+        101
+      ]
+    },
+    {
+      "id": 51,
+      "code": "HO051",
+      "name": "Left Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        94,
+        171
+      ]
+    },
+    {
+      "id": 52,
+      "code": "HO052",
+      "name": "Right Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        183,
+        194
+      ]
+    },
+    {
+      "id": 53,
+      "code": "HO053",
+      "name": "Left Subcallosal Cortex",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        202,
+        94
+      ]
+    },
+    {
+      "id": 54,
+      "code": "HO054",
+      "name": "Right Subcallosal Cortex",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        151,
+        101,
+        194
+      ]
+    },
+    {
+      "id": 55,
+      "code": "HO055",
+      "name": "Left Paracingulate Gyrus",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        224,
+        126
+      ]
+    },
+    {
+      "id": 56,
+      "code": "HO056",
+      "name": "Right Paracingulate Gyrus",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        101,
+        105
+      ]
+    },
+    {
+      "id": 57,
+      "code": "HO057",
+      "name": "Left Cingulate Gyrus anterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        139,
+        224
+      ]
+    },
+    {
+      "id": 58,
+      "code": "HO058",
+      "name": "Right Cingulate Gyrus anterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        160,
+        194,
+        101
+      ]
+    },
+    {
+      "id": 59,
+      "code": "HO059",
+      "name": "Left Cingulate Gyrus posterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        94,
+        215
+      ]
+    },
+    {
+      "id": 60,
+      "code": "HO060",
+      "name": "Right Cingulate Gyrus posterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        194,
+        174
+      ]
+    },
+    {
+      "id": 61,
+      "code": "HO061",
+      "name": "Left Precuneous Cortex",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        158,
+        94
+      ]
+    },
+    {
+      "id": 62,
+      "code": "HO062",
+      "name": "Right Precuneous Cortex",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        119,
+        101,
+        194
+      ]
+    },
+    {
+      "id": 63,
+      "code": "HO063",
+      "name": "Left Cuneal Cortex",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        106,
+        224,
+        94
+      ]
+    },
+    {
+      "id": 64,
+      "code": "HO064",
+      "name": "Right Cuneal Cortex",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        101,
+        136
+      ]
+    },
+    {
+      "id": 65,
+      "code": "HO065",
+      "name": "Left Frontal Orbital Cortex",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        182,
+        224
+      ]
+    },
+    {
+      "id": 66,
+      "code": "HO066",
+      "name": "Right Frontal Orbital Cortex",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        191,
+        194,
+        101
+      ]
+    },
+    {
+      "id": 67,
+      "code": "HO067",
+      "name": "Left Parahippocampal Gyrus anterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        191,
+        94,
+        224
+      ]
+    },
+    {
+      "id": 68,
+      "code": "HO068",
+      "name": "Right Parahippocampal Gyrus anterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        194,
+        143
+      ]
+    },
+    {
+      "id": 69,
+      "code": "HO069",
+      "name": "Left Parahippocampal Gyrus posterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        115,
+        94
+      ]
+    },
+    {
+      "id": 70,
+      "code": "HO070",
+      "name": "Right Parahippocampal Gyrus posterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        113,
+        194
+      ]
+    },
+    {
+      "id": 71,
+      "code": "HO071",
+      "name": "Left Lingual Gyrus",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        150,
+        224,
+        94
+      ]
+    },
+    {
+      "id": 72,
+      "code": "HO072",
+      "name": "Right Lingual Gyrus",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        101,
+        168
+      ]
+    },
+    {
+      "id": 73,
+      "code": "HO073",
+      "name": "Left Temporal Fusiform Cortex anterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        224,
+        223
+      ]
+    },
+    {
+      "id": 74,
+      "code": "HO074",
+      "name": "Right Temporal Fusiform Cortex anterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        166,
+        101
+      ]
+    },
+    {
+      "id": 75,
+      "code": "HO075",
+      "name": "Left Temporal Fusiform Cortex posterior division",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        147,
+        94,
+        224
+      ]
+    },
+    {
+      "id": 76,
+      "code": "HO076",
+      "name": "Right Temporal Fusiform Cortex posterior division",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        194,
+        112
+      ]
+    },
+    {
+      "id": 77,
+      "code": "HO077",
+      "name": "Left Temporal Occipital Fusiform Cortex",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        94,
+        117
+      ]
+    },
+    {
+      "id": 78,
+      "code": "HO078",
+      "name": "Right Temporal Occipital Fusiform Cortex",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        144,
+        194
+      ]
+    },
+    {
+      "id": 79,
+      "code": "HO079",
+      "name": "Left Occipital Fusiform Gyrus",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        193,
+        224,
+        94
+      ]
+    },
+    {
+      "id": 80,
+      "code": "HO080",
+      "name": "Right Occipital Fusiform Gyrus",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        189,
+        101,
+        194
+      ]
+    },
+    {
+      "id": 81,
+      "code": "HO081",
+      "name": "Left Frontal Operculum Cortex",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        224,
+        180
+      ]
+    },
+    {
+      "id": 82,
+      "code": "HO082",
+      "name": "Right Frontal Operculum Cortex",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        135,
+        101
+      ]
+    },
+    {
+      "id": 83,
+      "code": "HO083",
+      "name": "Left Central Opercular Cortex",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        104,
+        94,
+        224
+      ]
+    },
+    {
+      "id": 84,
+      "code": "HO084",
+      "name": "Right Central Opercular Cortex",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        121,
+        194,
+        101
+      ]
+    },
+    {
+      "id": 85,
+      "code": "HO085",
+      "name": "Left Parietal Operculum Cortex",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        94,
+        161
+      ]
+    },
+    {
+      "id": 86,
+      "code": "HO086",
+      "name": "Right Parietal Operculum Cortex",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        175,
+        194
+      ]
+    },
+    {
+      "id": 87,
+      "code": "HO087",
+      "name": "Left Planum Polare",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        212,
+        94
+      ]
+    },
+    {
+      "id": 88,
+      "code": "HO088",
+      "name": "Right Planum Polare",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        158,
+        101,
+        194
+      ]
+    },
+    {
+      "id": 89,
+      "code": "HO089",
+      "name": "Left Heschl's Gyrus (includes H1 and H2)",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        224,
+        136
+      ]
+    },
+    {
+      "id": 90,
+      "code": "HO090",
+      "name": "Right Heschl's Gyrus (includes H1 and H2)",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        194,
+        104,
+        101
+      ]
+    },
+    {
+      "id": 91,
+      "code": "HO091",
+      "name": "Left Planum Temporale",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        94,
+        128,
+        224
+      ]
+    },
+    {
+      "id": 92,
+      "code": "HO092",
+      "name": "Right Planum Temporale",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        152,
+        194,
+        101
+      ]
+    },
+    {
+      "id": 93,
+      "code": "HO093",
+      "name": "Left Supracalcarine Cortex",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        94,
+        204
+      ]
+    },
+    {
+      "id": 94,
+      "code": "HO094",
+      "name": "Right Supracalcarine Cortex",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        101,
+        194,
+        181
+      ]
+    },
+    {
+      "id": 95,
+      "code": "HO095",
+      "name": "Left Occipital Pole",
+      "hemisphere": "L",
+      "group": "Cortical",
+      "color": [
+        224,
+        169,
+        94
+      ]
+    },
+    {
+      "id": 96,
+      "code": "HO096",
+      "name": "Right Occipital Pole",
+      "hemisphere": "R",
+      "group": "Cortical",
+      "color": [
+        127,
+        101,
+        194
+      ]
+    },
+    {
+      "id": 97,
+      "code": "HO097",
+      "name": "Left Lateral Ventricle",
+      "hemisphere": "L",
+      "group": "Subcortical",
+      "color": [
+        96,
+        224,
+        94
+      ]
+    },
+    {
+      "id": 98,
+      "code": "HO098",
+      "name": "Left Thalamus",
+      "hemisphere": "L",
+      "group": "Subcortical",
+      "color": [
+        194,
+        81,
+        116
+      ]
+    },
+    {
+      "id": 99,
+      "code": "HO099",
+      "name": "Left Caudate",
+      "hemisphere": "L",
+      "group": "Subcortical",
+      "color": [
+        94,
+        172,
+        224
+      ]
+    },
+    {
+      "id": 100,
+      "code": "HO100",
+      "name": "Left Putamen",
+      "hemisphere": "L",
+      "group": "Subcortical",
+      "color": [
+        181,
+        194,
+        81
+      ]
+    },
+    {
+      "id": 101,
+      "code": "HO101",
+      "name": "Left Pallidum",
+      "hemisphere": "L",
+      "group": "Subcortical",
+      "color": [
+        201,
+        94,
+        224
+      ]
+    },
+    {
+      "id": 102,
+      "code": "HO102",
+      "name": "Brain-Stem",
+      "hemisphere": "Midline",
+      "group": "Subcortical",
+      "color": [
+        112,
+        194,
+        155
+      ]
+    },
+    {
+      "id": 103,
+      "code": "HO103",
+      "name": "Left Hippocampus",
+      "hemisphere": "L",
+      "group": "Subcortical",
+      "color": [
+        224,
+        125,
+        94
+      ]
+    },
+    {
+      "id": 104,
+      "code": "HO104",
+      "name": "Left Amygdala",
+      "hemisphere": "L",
+      "group": "Subcortical",
+      "color": [
+        81,
+        88,
+        194
+      ]
+    },
+    {
+      "id": 105,
+      "code": "HO105",
+      "name": "Left Accumbens",
+      "hemisphere": "L",
+      "group": "Subcortical",
+      "color": [
+        139,
+        224,
+        94
+      ]
+    },
+    {
+      "id": 106,
+      "code": "HO106",
+      "name": "Right Lateral Ventricle",
+      "hemisphere": "R",
+      "group": "Subcortical",
+      "color": [
+        194,
+        101,
+        160
+      ]
+    },
+    {
+      "id": 107,
+      "code": "HO107",
+      "name": "Right Thalamus",
+      "hemisphere": "R",
+      "group": "Subcortical",
+      "color": [
+        117,
+        217,
+        224
+      ]
+    },
+    {
+      "id": 108,
+      "code": "HO108",
+      "name": "Right Caudate",
+      "hemisphere": "R",
+      "group": "Subcortical",
+      "color": [
+        194,
+        173,
+        101
+      ]
+    },
+    {
+      "id": 109,
+      "code": "HO109",
+      "name": "Right Putamen",
+      "hemisphere": "R",
+      "group": "Subcortical",
+      "color": [
+        169,
+        117,
+        224
+      ]
+    },
+    {
+      "id": 110,
+      "code": "HO110",
+      "name": "Right Pallidum",
+      "hemisphere": "R",
+      "group": "Subcortical",
+      "color": [
+        101,
+        194,
+        119
+      ]
+    },
+    {
+      "id": 111,
+      "code": "HO111",
+      "name": "Right Hippocampus",
+      "hemisphere": "R",
+      "group": "Subcortical",
+      "color": [
+        224,
+        117,
+        127
+      ]
+    },
+    {
+      "id": 112,
+      "code": "HO112",
+      "name": "Right Amygdala",
+      "hemisphere": "R",
+      "group": "Subcortical",
+      "color": [
+        101,
+        137,
+        194
+      ]
+    },
+    {
+      "id": 113,
+      "code": "HO113",
+      "name": "Right Accumbens",
+      "hemisphere": "R",
+      "group": "Subcortical",
+      "color": [
+        190,
+        224,
+        117
+      ]
+    }
+  ],
+  "arterialMajor": [
+    {
+      "id": 1,
+      "code": "ACAL",
+      "name": "Anterior Cerebral Artery (L)",
+      "hemisphere": "L",
+      "majorTerritory": "ACA",
+      "group": "Anterior Circulation",
+      "color": [
+        239,
+        68,
+        68
+      ]
+    },
+    {
+      "id": 2,
+      "code": "ACAR",
+      "name": "Anterior Cerebral Artery (R)",
+      "hemisphere": "R",
+      "majorTerritory": "ACA",
+      "group": "Anterior Circulation",
+      "color": [
+        248,
+        113,
+        113
+      ]
+    },
+    {
+      "id": 3,
+      "code": "MCAL",
+      "name": "Middle Cerebral Artery (L)",
+      "hemisphere": "L",
+      "majorTerritory": "MCA",
+      "group": "Anterior Circulation",
+      "color": [
+        56,
+        189,
+        248
+      ]
+    },
+    {
+      "id": 4,
+      "code": "MCAR",
+      "name": "Middle Cerebral Artery (R)",
+      "hemisphere": "R",
+      "majorTerritory": "MCA",
+      "group": "Anterior Circulation",
+      "color": [
+        125,
+        211,
+        252
+      ]
+    },
+    {
+      "id": 5,
+      "code": "PCAL",
+      "name": "Posterior Cerebral Artery (L)",
+      "hemisphere": "L",
+      "majorTerritory": "PCA",
+      "group": "Posterior Circulation",
+      "color": [
+        52,
+        211,
+        153
+      ]
+    },
+    {
+      "id": 6,
+      "code": "PCAR",
+      "name": "Posterior Cerebral Artery (R)",
+      "hemisphere": "R",
+      "majorTerritory": "PCA",
+      "group": "Posterior Circulation",
+      "color": [
+        110,
+        231,
+        183
+      ]
+    },
+    {
+      "id": 7,
+      "code": "VBL",
+      "name": "Vertebrobasilar (L)",
+      "hemisphere": "L",
+      "majorTerritory": "VB",
+      "group": "Posterior Circulation",
+      "color": [
+        245,
+        158,
+        11
+      ]
+    },
+    {
+      "id": 8,
+      "code": "VBR",
+      "name": "Vertebrobasilar (R)",
+      "hemisphere": "R",
+      "majorTerritory": "VB",
+      "group": "Posterior Circulation",
+      "color": [
+        252,
+        211,
+        77
+      ]
+    },
+    {
+      "id": 9,
+      "code": "LVL",
+      "name": "Lateral Ventricle (L)",
+      "hemisphere": "L",
+      "majorTerritory": "LV",
+      "group": "CSF Space",
+      "color": [
+        148,
+        163,
+        184
+      ]
+    },
+    {
+      "id": 10,
+      "code": "LVR",
+      "name": "Lateral Ventricle (R)",
+      "hemisphere": "R",
+      "majorTerritory": "LV",
+      "group": "CSF Space",
+      "color": [
+        180,
+        194,
+        211
+      ]
+    }
+  ],
+  "arterialSub": [
+    {
+      "id": 1,
+      "code": "ACAL",
+      "name": "Anterior cerebral artery (L)",
+      "hemisphere": "L",
+      "majorTerritory": "ACA",
+      "color": [
+        220,
+        38,
+        38
+      ]
+    },
+    {
+      "id": 2,
+      "code": "ACAR",
+      "name": "Anterior cerebral artery (R)",
+      "hemisphere": "R",
+      "majorTerritory": "ACA",
+      "color": [
+        239,
+        68,
+        68
+      ]
+    },
+    {
+      "id": 3,
+      "code": "MLSL",
+      "name": "Medial lenticulostriate (L)",
+      "hemisphere": "L",
+      "majorTerritory": "ACA",
+      "color": [
+        244,
+        114,
+        182
+      ]
+    },
+    {
+      "id": 4,
+      "code": "MLSR",
+      "name": "Medial lenticulostriate (R)",
+      "hemisphere": "R",
+      "majorTerritory": "ACA",
+      "color": [
+        249,
+        168,
+        212
+      ]
+    },
+    {
+      "id": 5,
+      "code": "LLSL",
+      "name": "Lateral lenticulostriate (L)",
+      "hemisphere": "L",
+      "majorTerritory": "MCA",
+      "color": [
+        14,
+        165,
+        233
+      ]
+    },
+    {
+      "id": 6,
+      "code": "LLSR",
+      "name": "Lateral lenticulostriate (R)",
+      "hemisphere": "R",
+      "majorTerritory": "MCA",
+      "color": [
+        56,
+        189,
+        248
+      ]
+    },
+    {
+      "id": 7,
+      "code": "MCAFL",
+      "name": "MCA frontal pars (L)",
+      "hemisphere": "L",
+      "majorTerritory": "MCA",
+      "color": [
+        2,
+        132,
+        199
+      ]
+    },
+    {
+      "id": 8,
+      "code": "MCAFR",
+      "name": "MCA frontal pars (R)",
+      "hemisphere": "R",
+      "majorTerritory": "MCA",
+      "color": [
+        3,
+        105,
+        161
+      ]
+    },
+    {
+      "id": 9,
+      "code": "MCAPL",
+      "name": "MCA parietal pars (L)",
+      "hemisphere": "L",
+      "majorTerritory": "MCA",
+      "color": [
+        6,
+        182,
+        212
+      ]
+    },
+    {
+      "id": 10,
+      "code": "MCAPR",
+      "name": "MCA parietal pars (R)",
+      "hemisphere": "R",
+      "majorTerritory": "MCA",
+      "color": [
+        34,
+        211,
+        238
+      ],
+      "upstreamNote": "Upstream TXT had code MCAPL for ID 10; verified MNI X=+47.0 mm (R)."
+    },
+    {
+      "id": 11,
+      "code": "MCATL",
+      "name": "MCA temporal pars (L)",
+      "hemisphere": "L",
+      "majorTerritory": "MCA",
+      "color": [
+        59,
+        130,
+        246
+      ]
+    },
+    {
+      "id": 12,
+      "code": "MCATR",
+      "name": "MCA temporal pars (R)",
+      "hemisphere": "R",
+      "majorTerritory": "MCA",
+      "color": [
+        96,
+        165,
+        250
+      ],
+      "upstreamNote": "Upstream TXT had code MCATL for ID 12; verified MNI X=+50.3 mm (R)."
+    },
+    {
+      "id": 13,
+      "code": "MCAOL",
+      "name": "MCA occipital pars (L)",
+      "hemisphere": "L",
+      "majorTerritory": "MCA",
+      "color": [
+        99,
+        102,
+        241
+      ]
+    },
+    {
+      "id": 14,
+      "code": "MCAOR",
+      "name": "MCA occipital pars (R)",
+      "hemisphere": "R",
+      "majorTerritory": "MCA",
+      "color": [
+        129,
+        140,
+        248
+      ],
+      "upstreamNote": "Upstream TXT had code MCAOL for ID 14; verified MNI X=+41.5 mm (R)."
+    },
+    {
+      "id": 15,
+      "code": "MCAIL",
+      "name": "MCA insular pars (L)",
+      "hemisphere": "L",
+      "majorTerritory": "MCA",
+      "color": [
+        139,
+        92,
+        246
+      ]
+    },
+    {
+      "id": 16,
+      "code": "MCAIR",
+      "name": "MCA insular pars (R)",
+      "hemisphere": "R",
+      "majorTerritory": "MCA",
+      "color": [
+        167,
+        139,
+        250
+      ],
+      "upstreamNote": "Upstream TXT had code MCAIL for ID 16; verified MNI X=+38.1 mm (R)."
+    },
+    {
+      "id": 17,
+      "code": "PCATL",
+      "name": "PCA temporal pars (L)",
+      "hemisphere": "L",
+      "majorTerritory": "PCA",
+      "color": [
+        16,
+        185,
+        129
+      ],
+      "upstreamNote": "Upstream TXT had Level2_label PCAR for ID 17; verified MNI X=-38.6 mm (L)."
+    },
+    {
+      "id": 18,
+      "code": "PCATR",
+      "name": "PCA temporal pars (R)",
+      "hemisphere": "R",
+      "majorTerritory": "PCA",
+      "color": [
+        52,
+        211,
+        153
+      ],
+      "upstreamNote": "Upstream TXT had Level2_label PCAL for ID 18; verified MNI X=+41.6 mm (R)."
+    },
+    {
+      "id": 19,
+      "code": "PCAOL",
+      "name": "PCA occipital pars (L)",
+      "hemisphere": "L",
+      "majorTerritory": "PCA",
+      "color": [
+        5,
+        150,
+        105
+      ]
+    },
+    {
+      "id": 20,
+      "code": "PCAOR",
+      "name": "PCA occipital pars (R)",
+      "hemisphere": "R",
+      "majorTerritory": "PCA",
+      "color": [
+        110,
+        231,
+        183
+      ]
+    },
+    {
+      "id": 21,
+      "code": "PCTPL",
+      "name": "Posterior choroidal & thalamoperforators (L)",
+      "hemisphere": "L",
+      "majorTerritory": "PCA",
+      "color": [
+        132,
+        204,
+        22
+      ]
+    },
+    {
+      "id": 22,
+      "code": "PCTPR",
+      "name": "Posterior choroidal & thalamoperforators (R)",
+      "hemisphere": "R",
+      "majorTerritory": "PCA",
+      "color": [
+        163,
+        230,
+        53
+      ]
+    },
+    {
+      "id": 23,
+      "code": "ACTPL",
+      "name": "Anterior choroidal & thalamoperforators (L)",
+      "hemisphere": "L",
+      "majorTerritory": "PCA",
+      "color": [
+        20,
+        184,
+        166
+      ]
+    },
+    {
+      "id": 24,
+      "code": "ACTPR",
+      "name": "Anterior choroidal & thalamoperforators (R)",
+      "hemisphere": "R",
+      "majorTerritory": "PCA",
+      "color": [
+        45,
+        212,
+        191
+      ]
+    },
+    {
+      "id": 25,
+      "code": "BL",
+      "name": "Basilar artery territory (L)",
+      "hemisphere": "L",
+      "majorTerritory": "VB",
+      "color": [
+        217,
+        119,
+        6
+      ]
+    },
+    {
+      "id": 26,
+      "code": "BR",
+      "name": "Basilar artery territory (R)",
+      "hemisphere": "R",
+      "majorTerritory": "VB",
+      "color": [
+        245,
+        158,
+        11
+      ]
+    },
+    {
+      "id": 27,
+      "code": "SCL",
+      "name": "Superior cerebellar (L)",
+      "hemisphere": "L",
+      "majorTerritory": "VB",
+      "color": [
+        234,
+        88,
+        12
+      ]
+    },
+    {
+      "id": 28,
+      "code": "SCR",
+      "name": "Superior cerebellar (R)",
+      "hemisphere": "R",
+      "majorTerritory": "VB",
+      "color": [
+        251,
+        146,
+        60
+      ]
+    },
+    {
+      "id": 29,
+      "code": "ICL",
+      "name": "Inferior cerebellar (L)",
+      "hemisphere": "L",
+      "majorTerritory": "VB",
+      "color": [
+        202,
+        138,
+        4
+      ]
+    },
+    {
+      "id": 30,
+      "code": "ICR",
+      "name": "Inferior cerebellar (R)",
+      "hemisphere": "R",
+      "majorTerritory": "VB",
+      "color": [
+        250,
+        204,
+        21
+      ]
+    },
+    {
+      "id": 31,
+      "code": "LVL",
+      "name": "Lateral ventricle (L)",
+      "hemisphere": "L",
+      "majorTerritory": "LV",
+      "color": [
+        148,
+        163,
+        184
+      ]
+    },
+    {
+      "id": 32,
+      "code": "LVR",
+      "name": "Lateral ventricle (R)",
+      "hemisphere": "R",
+      "majorTerritory": "LV",
+      "color": [
+        180,
+        194,
+        211
+      ]
+    }
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "disclaimer": "Starter neuroanatomy pearls are provided strictly for medical education and spatial orientation. They do not constitute clinical advice, diagnosis, or patient care guidance. All entries use zero PHI and should be reviewed by a qualified neuroradiologist or neurologist prior to formal teaching use.",
+  "lastUpdated": "2026-12-22",
+  "note": "Edit entries freely; matchType accepts arterial_sub, arterial_major, or harvard_oxford.",
+  "entries": [
+    {
+      "id": "aca-major",
+      "matchType": "arterial_major",
+      "matchIds": [1, 2],
+      "title": "Anterior Cerebral Artery (ACA) Territory",
+      "territory": "ACA · Anterior Circulation",
+      "vascularSupply": "Supplied primarily by the A2–A4 segments of the anterior cerebral artery (arising from the internal carotid artery via A1, linked by the anterior communicating artery).",
+      "keyStructures": [
+        "Medial frontal lobe and superior frontal gyrus",
+        "Paracentral lobule (lower-extremity motor/sensory cortex)",
+        "Anterior cingulate gyrus and corpus callosum (rostrum, genu, anterior body)",
+        "Medial lenticulostriate / recurrent artery of Heubner targets (caudate head, anterior limb of internal capsule)"
+      ],
+      "clinicalCorrelate": "Classic cortical ACA infarction produces contralateral leg-predominant weakness and sensory loss, abulia, or frontal release signs. Bilateral ACA injury may cause akinetic mutism.",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "mca-major",
+      "matchType": "arterial_major",
+      "matchIds": [3, 4],
+      "title": "Middle Cerebral Artery (MCA) Territory",
+      "territory": "MCA · Anterior Circulation",
+      "vascularSupply": "Largest terminal branch of the internal carotid artery. M1 gives off lateral lenticulostriate perforators; superior/inferior M2 divisions supply the lateral convexity of the hemisphere.",
+      "keyStructures": [
+        "Lateral frontal, parietal, and superior/middle temporal lobes",
+        "Primary motor & sensory cortex for face and upper extremity",
+        "Insular cortex and perisylvian language networks (dominant hemisphere)",
+        "Basal ganglia & posterior limb of internal capsule (via lenticulostriate perforators)"
+      ],
+      "clinicalCorrelate": "Contralateral face/arm-predominant hemiparesis and hemisensory loss, gaze preference toward the lesion, and homonymous hemianopia or quadrantanopia. Dominant hemisphere involvement causes aphasia; non-dominant causes hemispatial neglect.",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "pca-major",
+      "matchType": "arterial_major",
+      "matchIds": [5, 6],
+      "title": "Posterior Cerebral Artery (PCA) Territory",
+      "territory": "PCA · Posterior Circulation",
+      "vascularSupply": "Typically arises from the terminal basilar bifurcation (with variable fetal-type origin from the ICA via the posterior communicating artery). Includes P1 thalamoperforators, P2/P3 temporal and occipital branches, and posterior choroidal arteries.",
+      "keyStructures": [
+        "Primary visual cortex (calcarine cortex / cuneus / lingual gyrus)",
+        "Inferomedial temporal lobe including hippocampus and parahippocampal gyrus",
+        "Thalamus (via posterior choroidal and thalamoperforating branches)",
+        "Splenium of corpus callosum"
+      ],
+      "clinicalCorrelate": "Contralateral homonymous hemianopia (often with macular sparing). Left PCA infarction involving the splenium may cause alexia without agraphia. Deep perforator infarcts produce thalamic sensory syndromes.",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "vb-major",
+      "matchType": "arterial_major",
+      "matchIds": [7, 8],
+      "title": "Vertebrobasilar (VB) Territory",
+      "territory": "VB · Posterior Circulation",
+      "vascularSupply": "Supplied by the paired vertebral arteries, basilar artery, and cerebellar branches: PICA (from vertebral), AICA (from basilar), and SCA (from distal basilar).",
+      "keyStructures": [
+        "Brainstem (midbrain, pons, medulla)",
+        "Cerebellar hemispheres and vermis",
+        "Cranial nerve nuclei and long ascending/descending tracts"
+      ],
+      "clinicalCorrelate": "Produces crossed brainstem findings (ipsilateral cranial nerve palsy + contralateral body deficit), ataxia, vertigo, diplopia, dysarthria, dysphagia, or impaired consciousness in basilar occlusion.",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "sub-lateral-ls",
+      "matchType": "arterial_sub",
+      "matchIds": [5, 6],
+      "title": "Lateral Lenticulostriate Perforators",
+      "territory": "MCA Sub-territory (Deep)",
+      "vascularSupply": "End-arterial penetrating branches arising from the M1 segment of the MCA (superior aspect) entering the anterior perforated substance.",
+      "keyStructures": [
+        "Putamen and globus pallidus (lateral)",
+        "Body of caudate nucleus",
+        "Dorsal anterior limb, genu, and posterior limb of internal capsule"
+      ],
+      "clinicalCorrelate": "Common site of hypertensive lacunar infarction and deep intracerebral hemorrhage (putaminal bleed). Pure motor hemiparesis often localizes to the posterior limb of the internal capsule.",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "sub-medial-ls",
+      "matchType": "arterial_sub",
+      "matchIds": [3, 4],
+      "title": "Medial Lenticulostriate / Heubner Territory",
+      "territory": "ACA Sub-territory (Deep)",
+      "vascularSupply": "Medial striate perforators arising from the A1 segment and the recurrent artery of Heubner (typically arising near the A1–A2/ACom junction).",
+      "keyStructures": [
+        "Head of the caudate nucleus",
+        "Anterior limb of the internal capsule",
+        "Anterior-medial putamen and globus pallidus"
+      ],
+      "clinicalCorrelate": "Infarction classically presents with contralateral weakness affecting face and arm more than leg, sometimes accompanied by behavioral abulia or dysarthria.",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "sub-mca-insula",
+      "matchType": "arterial_sub",
+      "matchIds": [15, 16],
+      "title": "MCA Insular Pars",
+      "territory": "MCA Sub-territory (M2)",
+      "vascularSupply": "M2 insular branches draping directly over the long and short gyri of the insula within the Sylvian fissure.",
+      "keyStructures": [
+        "Insular cortex (anterior and posterior)",
+        "Extreme capsule and claustrum (adjacent deep structures)"
+      ],
+      "clinicalCorrelate": "Loss of the insular ribbon on non-contrast CT is a classic early ischemic sign in acute M1/M2 MCA occlusion. Right insular injury is also associated with autonomic instability.",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "sub-pca-occipital",
+      "matchType": "arterial_sub",
+      "matchIds": [19, 20],
+      "title": "PCA Occipital Pars",
+      "territory": "PCA Sub-territory (Calcarine / Parieto-occipital)",
+      "vascularSupply": "Distal PCA cortical branches (calcarine and parieto-occipital arteries).",
+      "keyStructures": [
+        "Primary visual cortex (V1, banks of the calcarine sulcus)",
+        "Cuneus and lingual gyrus"
+      ],
+      "clinicalCorrelate": "Unilateral occlusion causes contralateral homonymous hemianopia; collateral supply from distal MCA branches at the occipital pole may produce macular sparing.",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "sub-pca-thalamo",
+      "matchType": "arterial_sub",
+      "matchIds": [21, 22],
+      "title": "Posterior Choroidal & Thalamoperforators",
+      "territory": "PCA Sub-territory (Deep)",
+      "vascularSupply": "Paramidline thalamoperforators (P1), thalamogeniculate branches (P2), and posterior choroidal arteries.",
+      "keyStructures": [
+        "Thalamus (pulvinar, lateral/medial nuclear groups)",
+        "Subthalamic region and choroid plexus"
+      ],
+      "clinicalCorrelate": "Thalamogeniculate occlusion can cause Dejerine–Roussy syndrome (contralateral hemisensory loss followed by delayed central post-stroke pain). Variant artery of Percheron occlusion affects bilateral paramedian thalami.",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "sub-ach-thalamo",
+      "matchType": "arterial_sub",
+      "matchIds": [23, 24],
+      "title": "Anterior Choroidal & Thalamoperforators",
+      "territory": "AChA / Posterior-linked Sub-territory",
+      "vascularSupply": "The anterior choroidal artery (typically arising from the distal supraclinoid ICA) supplies deep mesial temporal and capsular structures; grouped here with deep choroidal/thalamoperforator territories in the JHU atlas.",
+      "keyStructures": [
+        "Posterior limb of internal capsule (retrolenticular fibers)",
+        "Medial temporal structures (amygdala, anterior hippocampus)",
+        "Optic tract and lateral geniculate body"
+      ],
+      "clinicalCorrelate": "Classic AChA syndrome: contralateral hemiparesis, hemisensory loss, and homonymous hemianopia (often sparing speech/cognition relative to large MCA infarcts).",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "sub-vb-basilar",
+      "matchType": "arterial_sub",
+      "matchIds": [25, 26],
+      "title": "Basilar Artery Brainstem Territory",
+      "territory": "VB Sub-territory (Brainstem)",
+      "vascularSupply": "Paramedian, short circumferential, and long circumferential pontine/mesencephalic perforators arising directly from the basilar artery.",
+      "keyStructures": [
+        "Basis pontis and corticospinal/corticobulbar tracts",
+        "Pontine tegmentum and medial longitudinal fasciculus",
+        "Ventral midbrain"
+      ],
+      "clinicalCorrelate": "Paramedian pontine branch occlusion causes pure motor hemiparesis or dysarthria–clumsy hand syndrome. Complete basilar thrombosis is a neurologic emergency and may cause locked-in syndrome.",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "sub-vb-sca",
+      "matchType": "arterial_sub",
+      "matchIds": [27, 28],
+      "title": "Superior Cerebellar Artery (SCA) Territory",
+      "territory": "VB Sub-territory (Cerebellum)",
+      "vascularSupply": "Arises from the distal basilar artery just proximal to the PCA bifurcation.",
+      "keyStructures": [
+        "Superior cerebellar cortex and superior vermis",
+        "Deep cerebellar nuclei (dentate)",
+        "Superior cerebellar peduncle and dorsolateral pons"
+      ],
+      "clinicalCorrelate": "Characterized by ipsilateral limb ataxia/dysmetria, dysarthria, and gait imbalance; mass effect from swelling may compress the fourth ventricle.",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "sub-vb-ica",
+      "matchType": "arterial_sub",
+      "matchIds": [29, 30],
+      "title": "Inferior Cerebellar (PICA / AICA) Territory",
+      "territory": "VB Sub-territory (Cerebellum)",
+      "vascularSupply": "Supplied primarily by the posterior inferior cerebellar artery (PICA, from V4 vertebral) and anterior inferior cerebellar artery (AICA, from proximal/mid basilar).",
+      "keyStructures": [
+        "Inferior cerebellar hemisphere and tonsil",
+        "Lateral medulla (PICA) or lateral inferior pons (AICA)"
+      ],
+      "clinicalCorrelate": "PICA occlusion produces lateral medullary (Wallenberg) syndrome: vertigo, dysphagia, hoarseness, ipsilateral Horner syndrome, ipsilateral facial pain/temp loss, and contralateral body pain/temp loss.",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "ventricles",
+      "matchType": "arterial_sub",
+      "matchIds": [31, 32],
+      "title": "Lateral Ventricles (CSF Space)",
+      "territory": "CSF Space · Non-parenchymal",
+      "vascularSupply": "Choroid plexus within the ventricles is supplied by the anterior choroidal artery (ICA) and posterior choroidal arteries (PCA).",
+      "keyStructures": [
+        "Frontal horn, body, atrium (trigone), occipital horn, and temporal horn",
+        "Ependymal lining and choroid plexus"
+      ],
+      "clinicalCorrelate": "Useful anatomic landmark for symmetry, midline shift, hydrocephalus, and transependymal edema on CT/MRI.",
+      "reviewStatus": "Starter · Needs clinical review",
+      "references": ["Liu et al., Sci Data 2023 (PMC9899211)"]
+    },
+    {
+      "id": "ho-hippocampus",
+      "matchType": "harvard_oxford",
+      "matchPattern": "Hippocampus",
+      "title": "Hippocampus (Mesial Temporal Lobe)",
+      "territory": "PCA / AChA Borderline",
+      "vascularSupply": "Dual blood supply from hippocampal branches of the posterior cerebral artery (P2/P3) and the anterior choroidal artery.",
+      "keyStructures": [
+        "CA1–CA4 subfields and dentate gyrus",
+        "Subiculum and fimbria/fornix output pathway"
+      ],
+      "clinicalCorrelate": "CA1 neurons are selectively vulnerable to hypoxic-ischemic injury. Bilateral mesial temporal injury causes severe anterograde amnesia.",
+      "reviewStatus": "Starter · Needs clinical review"
+    }
+  ]
+}
