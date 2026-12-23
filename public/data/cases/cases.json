@@ -1,0 +1,2288 @@
+{
+  "version": "3.0.0",
+  "maxRealSubjects": 5,
+  "attributions": [
+    {
+      "dataset": "TopBrain / TopCoW",
+      "url": "https://zenodo.org/records/25041249",
+      "license": "OpenData Swiss \u2014 Non-commercial use permitted with mandatory source attribution (Yang et al., 2026)"
+    },
+    {
+      "dataset": "ISLES'24",
+      "url": "https://zenodo.org/records/16748089",
+      "license": "CC BY-NC-SA 4.0 \u2014 Longitudinal Multimodal Acute Ischemic Stroke Dataset (Riedel et al. / de la Rosa et al., 2024)"
+    }
+  ],
+  "islesCowLabels": [
+    {
+      "id": 1,
+      "code": "BA",
+      "name": "Basilar Artery (BA)",
+      "color": [
+        255,
+        0,
+        182
+      ]
+    },
+    {
+      "id": 2,
+      "code": "R-PCA",
+      "name": "Right PCA (P1/P2)",
+      "color": [
+        0,
+        159,
+        255
+      ]
+    },
+    {
+      "id": 3,
+      "code": "L-PCA",
+      "name": "Left PCA (P1/P2)",
+      "color": [
+        154,
+        77,
+        66
+      ]
+    },
+    {
+      "id": 4,
+      "code": "R-ICA",
+      "name": "Right Distal ICA",
+      "color": [
+        0,
+        255,
+        190
+      ]
+    },
+    {
+      "id": 5,
+      "code": "R-M1",
+      "name": "Right MCA (M1)",
+      "color": [
+        120,
+        63,
+        193
+      ]
+    },
+    {
+      "id": 6,
+      "code": "L-ICA",
+      "name": "Left Distal ICA",
+      "color": [
+        31,
+        150,
+        152
+      ]
+    },
+    {
+      "id": 7,
+      "code": "L-M1",
+      "name": "Left MCA (M1)",
+      "color": [
+        255,
+        172,
+        253
+      ]
+    },
+    {
+      "id": 8,
+      "code": "R-PCom",
+      "name": "Right PCom",
+      "color": [
+        177,
+        204,
+        113
+      ]
+    },
+    {
+      "id": 9,
+      "code": "L-PCom",
+      "name": "Left PCom",
+      "color": [
+        241,
+        8,
+        92
+      ]
+    },
+    {
+      "id": 10,
+      "code": "ACom",
+      "name": "ACom",
+      "color": [
+        254,
+        143,
+        66
+      ]
+    },
+    {
+      "id": 11,
+      "code": "R-ACA",
+      "name": "Right ACA (A1/A2)",
+      "color": [
+        221,
+        0,
+        255
+      ]
+    },
+    {
+      "id": 12,
+      "code": "L-ACA",
+      "name": "Left ACA (A1/A2)",
+      "color": [
+        245,
+        196,
+        48
+      ]
+    },
+    {
+      "id": 15,
+      "code": "3rd-A2",
+      "name": "Accessory / 3rd A2",
+      "color": [
+        2,
+        173,
+        36
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "mni152-reference",
+      "subjectCode": "MNI152-1mm",
+      "title": "MNI152 Reference Atlas",
+      "dataset": "MNI152 / JHU / Rorden / Mouches",
+      "isMniReference": true,
+      "availability": {
+        "CT": true,
+        "CTA": false,
+        "MRA": true,
+        "T1": true,
+        "DWI": false,
+        "ADC": false
+      },
+      "defaultModality": "T1",
+      "defaultCrosshairMm": [
+        -38.0,
+        -12.0,
+        16.0
+      ],
+      "coordinateSpaceLabel": "MNI152 (LAS, 1 mm)",
+      "defaceBadge": null,
+      "alignmentSummary": "All 7 stereotaxic templates & atlases share exact 182\u00d7218\u00d7182 1 mm LAS MNI152 space (qform=4, sform=4).",
+      "pathologyNotes": "Healthy stereotaxic reference \u00b7 JHU arterial territories (4 major / 30 sub), watershed border zones, TOF-MRA probability tree & Circle of Willis clot dropper",
+      "clinicalDetails": [
+        "T1 template: FSL MNI152_T1_1mm_brain (ICBM152 nonlinear asymmetric)",
+        "CT template: Rorden et al. (2012) stroke-age CT in true Hounsfield Units",
+        "Vascular MRA: Mouches & Forkert (2019) multi-center TOF-MRA arterial probability atlas",
+        "Teaching overlays: JHU 2023 arterial territories, 3 mm watershed border zones & Harvard-Oxford structures"
+      ],
+      "attribution": "FSL MNI152 \u00b7 JHU Arterial Atlas (CC BY-SA 4.0) \u00b7 Rorden Clinical (BSD) \u00b7 Mouches MRA (CC0)",
+      "spaces": [
+        {
+          "spaceId": "mni152",
+          "dimensions": [
+            182,
+            218,
+            182
+          ],
+          "voxelSizeMm": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "orientation": "LAS+",
+          "volumeCount": 3
+        }
+      ],
+      "sequences": {
+        "T1": {
+          "modality": "T1",
+          "label": "MRI (T1)",
+          "url": "/data/MNI152_T1_1mm_brain.nii.gz",
+          "spaceId": "mni152",
+          "unit": "arb",
+          "description": "FSL MNI152_T1_1mm_brain \u00b7 182\u00d7218\u00d7182 \u00b7 LAS",
+          "presets": [
+            {
+              "id": "t1_mni",
+              "label": "MNI152 T1 (3000\u20138000)",
+              "calMin": 3000.0,
+              "calMax": 8000.0
+            },
+            {
+              "id": "t1_bright",
+              "label": "High Contrast (3500\u20137200)",
+              "calMin": 3500.0,
+              "calMax": 7200.0
+            }
+          ]
+        },
+        "CT": {
+          "modality": "CT",
+          "label": "CT",
+          "url": "/data/MNI152_CT_182.nii.gz",
+          "spaceId": "mni152",
+          "unit": "HU",
+          "description": "Rorden et al. (2012) scct_unsmooth \u00b7 182\u00d7218\u00d7182 \u00b7 LAS",
+          "presets": [
+            {
+              "id": "ct_brain",
+              "label": "CT Brain (40/80)",
+              "calMin": 0.0,
+              "calMax": 80.0
+            },
+            {
+              "id": "ct_stroke",
+              "label": "Hyperacute Stroke (35/35)",
+              "calMin": 17.5,
+              "calMax": 52.5
+            },
+            {
+              "id": "ct_subdural",
+              "label": "Subdural (75/200)",
+              "calMin": -25.0,
+              "calMax": 175.0
+            },
+            {
+              "id": "ct_bone",
+              "label": "CT Bone / Wide",
+              "calMin": -300.0,
+              "calMax": 1350.0
+            }
+          ]
+        }
+      },
+      "nativeMasks": [],
+      "landmarks": [
+        {
+          "label": "Left MCA (Sylvian)",
+          "mm": [
+            -38.0,
+            -12.0,
+            16.0
+          ]
+        },
+        {
+          "label": "Circle of Willis / Basilar Tip",
+          "mm": [
+            0.0,
+            -6.0,
+            -16.0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topbrain-025",
+      "subjectCode": "topcow-025",
+      "title": "TopBrain #025",
+      "dataset": "TopBrain (Dec 2026)",
+      "isMniReference": false,
+      "availability": {
+        "CT": false,
+        "CTA": true,
+        "MRA": true,
+        "T1": false,
+        "DWI": false,
+        "ADC": false
+      },
+      "defaultModality": "CTA",
+      "defaultCrosshairMm": [
+        -6.1,
+        169.5,
+        -110.9
+      ],
+      "defaultCrosshairBySpace": {
+        "cta_native": [
+          -6.1,
+          169.5,
+          -110.9
+        ],
+        "mra_native": [
+          -8.5,
+          -20.7,
+          -17.0
+        ]
+      },
+      "coordinateSpaceLabel": "Native Scanner (LPS+)",
+      "defaceBadge": "Anonymized & Slab-Cropped Angiogram \u2014 Superior/inferior FOV cuts are scan boundaries, not pathology.",
+      "alignmentSummary": "CTA and TOF-MRA are in native patient LPS+ scanner spaces (not cross-registered); each sequence automatically loads its exact voxel-matched 56-class TB56 vessel mask.",
+      "pathologyNotes": "Complete Circle of Willis & 56-class arterial/venous reference (patent vessels, no focal stenosis; paired native CTA + TOF-MRA)",
+      "clinicalDetails": [
+        "CTA native grid: 271\u00d7340\u00d7206 (0.49\u00d70.49\u00d70.70 mm, LPS+), 42 annotated TB56 vessel classes",
+        "TOF-MRA native grid: 450\u00d7551\u00d7190 (0.30\u00d70.30\u00d70.60 mm, LPS+), 42 annotated TB56 vessel classes",
+        "Stenosis screening: 0 stenoses/occlusions across 24 major vessels of interest"
+      ],
+      "attribution": "TopBrain / TopCoW Challenge (Yang et al., 2026 \u00b7 Zenodo 25041249 \u00b7 Non-commercial with attribution)",
+      "spaces": [
+        {
+          "spaceId": "cta_native",
+          "dimensions": [
+            271,
+            340,
+            206
+          ],
+          "voxelSizeMm": [
+            0.4883,
+            0.4883,
+            0.7
+          ],
+          "orientation": "LPS+",
+          "volumeCount": 2
+        },
+        {
+          "spaceId": "mra_native",
+          "dimensions": [
+            450,
+            551,
+            190
+          ],
+          "voxelSizeMm": [
+            0.2969,
+            0.2969,
+            0.6
+          ],
+          "orientation": "LPS+",
+          "volumeCount": 2
+        }
+      ],
+      "sequences": {
+        "CTA": {
+          "modality": "CTA",
+          "label": "CTA",
+          "url": "/data/cases/topbrain-025/cta.nii.gz",
+          "spaceId": "cta_native",
+          "unit": "HU",
+          "description": "TopBrain CTA (271\u00d7340\u00d7206, 0.49\u00d70.49\u00d70.70 mm, LPS+)",
+          "presets": [
+            {
+              "id": "cta_angio",
+              "label": "CTA Angio (250/400)",
+              "calMin": 50.0,
+              "calMax": 450.0
+            },
+            {
+              "id": "cta_mip",
+              "label": "Dense Contrast (350/700)",
+              "calMin": 0.0,
+              "calMax": 700.0
+            },
+            {
+              "id": "ct_brain",
+              "label": "Parenchyma (40/80)",
+              "calMin": 0.0,
+              "calMax": 80.0
+            },
+            {
+              "id": "ct_bone",
+              "label": "CT Bone / Wide",
+              "calMin": -300.0,
+              "calMax": 1350.0
+            }
+          ]
+        },
+        "MRA": {
+          "modality": "MRA",
+          "label": "TOF-MRA",
+          "url": "/data/cases/topbrain-025/mra.nii.gz",
+          "spaceId": "mra_native",
+          "unit": "arb",
+          "description": "TopBrain TOF-MRA (450\u00d7551\u00d7190, 0.30\u00d70.30\u00d70.60 mm, LPS+)",
+          "presets": [
+            {
+              "id": "mra_tof",
+              "label": "TOF Vessels",
+              "calMin": 59.5,
+              "calMax": 407.4
+            },
+            {
+              "id": "mra_tissue",
+              "label": "TOF + Parenchyma",
+              "calMin": 6.5,
+              "calMax": 209.0
+            }
+          ]
+        }
+      },
+      "nativeMasks": [
+        {
+          "id": "tb56_cta",
+          "name": "56-Class Whole-Brain Vessels (TB56 \u00b7 CTA)",
+          "badge": "42 vessels",
+          "description": "Arteries (1\u201336) + Dural Sinuses & Deep Cerebral Veins (37\u201348) in native CTA space.",
+          "url": "/data/cases/topbrain-025/tb56_cta_mask.nii.gz",
+          "spaceId": "cta_native",
+          "kind": "discrete_lut",
+          "labelSet": "topbrain_tb56",
+          "defaultVisible": true,
+          "defaultOpacity": 0.82,
+          "labelCentroids": {
+            "1": [
+              -6.1,
+              169.5,
+              -110.9
+            ],
+            "2": [
+              12.1,
+              166.2,
+              -97.9
+            ],
+            "3": [
+              -14.1,
+              164.9,
+              -93.6
+            ],
+            "4": [
+              4.7,
+              188.4,
+              -101.1
+            ],
+            "5": [
+              19.9,
+              194.6,
+              -102.5
+            ],
+            "6": [
+              -14.1,
+              185.5,
+              -99.1
+            ],
+            "7": [
+              -28.5,
+              185.0,
+              -95.5
+            ],
+            "8": [
+              4.7,
+              181.6,
+              -102.2
+            ],
+            "10": [
+              -5.2,
+              191.9,
+              -93.8
+            ],
+            "11": [
+              -0.6,
+              193.7,
+              -90.8
+            ],
+            "12": [
+              -8.9,
+              192.6,
+              -91.2
+            ],
+            "13": [
+              -2.7,
+              209.7,
+              -74.7
+            ],
+            "14": [
+              -5.4,
+              209.4,
+              -74.6
+            ],
+            "17": [
+              35.6,
+              185.6,
+              -88.5
+            ],
+            "18": [
+              44.4,
+              174.6,
+              -76.1
+            ],
+            "19": [
+              -38.4,
+              175.6,
+              -82.4
+            ],
+            "20": [
+              -41.6,
+              157.9,
+              -66.5
+            ],
+            "21": [
+              16.8,
+              135.8,
+              -89.4
+            ],
+            "22": [
+              -6.3,
+              133.9,
+              -88.3
+            ],
+            "23": [
+              11.9,
+              146.3,
+              -143.8
+            ],
+            "24": [
+              -22.1,
+              140.9,
+              -143.3
+            ],
+            "25": [
+              5.4,
+              167.9,
+              -104.2
+            ],
+            "26": [
+              -13.4,
+              166.1,
+              -102.2
+            ],
+            "27": [
+              -0.1,
+              164.4,
+              -117.3
+            ],
+            "29": [
+              1.1,
+              138.8,
+              -136.5
+            ],
+            "30": [
+              -10.7,
+              140.8,
+              -129.7
+            ],
+            "31": [
+              8.8,
+              178.7,
+              -95.8
+            ],
+            "32": [
+              -15.6,
+              174.8,
+              -92.5
+            ],
+            "33": [
+              8.3,
+              208.9,
+              -107.3
+            ],
+            "34": [
+              -26.0,
+              204.7,
+              -103.8
+            ],
+            "35": [
+              10.9,
+              178.2,
+              -126.9
+            ],
+            "36": [
+              -24.0,
+              172.5,
+              -128.6
+            ],
+            "37": [
+              5.4,
+              140.0,
+              -80.1
+            ],
+            "38": [
+              6.1,
+              122.0,
+              -87.9
+            ],
+            "39": [
+              4.9,
+              159.7,
+              -79.3
+            ],
+            "40": [
+              0.6,
+              153.3,
+              -80.1
+            ],
+            "43": [
+              8.9,
+              146.0,
+              -41.5
+            ],
+            "44": [
+              6.6,
+              105.9,
+              -102.0
+            ],
+            "45": [
+              33.0,
+              111.1,
+              -111.5
+            ],
+            "46": [
+              -21.4,
+              102.6,
+              -105.1
+            ],
+            "47": [
+              44.0,
+              145.4,
+              -125.1
+            ],
+            "48": [
+              -46.1,
+              124.5,
+              -107.7
+            ]
+          }
+        },
+        {
+          "id": "tb56_mra",
+          "name": "56-Class Whole-Brain Vessels (TB56 \u00b7 TOF-MRA)",
+          "badge": "42 vessels",
+          "description": "Arteries (1\u201336) + External Carotid / MMA / STA Branches (49\u201356) in native MRA space.",
+          "url": "/data/cases/topbrain-025/tb56_mra_mask.nii.gz",
+          "spaceId": "mra_native",
+          "kind": "discrete_lut",
+          "labelSet": "topbrain_tb56",
+          "defaultVisible": true,
+          "defaultOpacity": 0.82,
+          "labelCentroids": {
+            "1": [
+              -8.5,
+              -20.7,
+              -17.0
+            ],
+            "2": [
+              8.5,
+              -31.2,
+              -4.6
+            ],
+            "3": [
+              -17.5,
+              -30.8,
+              -2.1
+            ],
+            "4": [
+              2.8,
+              -7.1,
+              -2.1
+            ],
+            "5": [
+              17.3,
+              -2.3,
+              -0.9
+            ],
+            "6": [
+              -15.2,
+              -8.7,
+              -1.5
+            ],
+            "7": [
+              -29.8,
+              -8.3,
+              1.8
+            ],
+            "8": [
+              3.0,
+              -13.5,
+              -4.8
+            ],
+            "9": [
+              -12.7,
+              -16.2,
+              0.7
+            ],
+            "10": [
+              -6.3,
+              -5.0,
+              6.2
+            ],
+            "11": [
+              -1.6,
+              -5.4,
+              9.3
+            ],
+            "12": [
+              -10.1,
+              -5.1,
+              8.9
+            ],
+            "13": [
+              -2.8,
+              4.0,
+              30.6
+            ],
+            "14": [
+              -5.6,
+              3.9,
+              30.5
+            ],
+            "17": [
+              32.5,
+              -14.6,
+              10.6
+            ],
+            "18": [
+              39.4,
+              -28.1,
+              20.2
+            ],
+            "19": [
+              -40.7,
+              -21.9,
+              12.3
+            ],
+            "20": [
+              -45.6,
+              -44.3,
+              21.7
+            ],
+            "21": [
+              8.5,
+              -57.9,
+              -2.1
+            ],
+            "22": [
+              -10.7,
+              -63.1,
+              -1.2
+            ],
+            "23": [
+              9.7,
+              -34.6,
+              -54.3
+            ],
+            "24": [
+              -22.4,
+              -37.2,
+              -53.2
+            ],
+            "25": [
+              -3.5,
+              -22.8,
+              -6.6
+            ],
+            "26": [
+              -13.9,
+              -19.6,
+              -6.5
+            ],
+            "27": [
+              -5.1,
+              -23.1,
+              -22.2
+            ],
+            "28": [
+              -12.5,
+              -21.1,
+              -23.4
+            ],
+            "29": [
+              -0.2,
+              -41.6,
+              -51.4
+            ],
+            "30": [
+              -19.4,
+              -38.3,
+              -40.0
+            ],
+            "31": [
+              5.7,
+              -15.2,
+              0.3
+            ],
+            "32": [
+              -17.0,
+              -18.6,
+              1.3
+            ],
+            "33": [
+              2.6,
+              3.2,
+              -2.0
+            ],
+            "34": [
+              -16.8,
+              1.7,
+              -2.3
+            ],
+            "35": [
+              9.3,
+              -9.0,
+              -42.5
+            ],
+            "36": [
+              -25.2,
+              -12.4,
+              -37.5
+            ],
+            "49": [
+              29.4,
+              -6.6,
+              -60.9
+            ],
+            "50": [
+              -47.7,
+              -15.8,
+              -56.7
+            ],
+            "51": [
+              45.5,
+              0.3,
+              -29.0
+            ],
+            "52": [
+              -64.0,
+              -17.2,
+              -31.1
+            ],
+            "53": [
+              29.2,
+              -6.7,
+              -53.2
+            ],
+            "54": [
+              -46.8,
+              -11.9,
+              -49.3
+            ],
+            "55": [
+              33.6,
+              -3.4,
+              -14.1
+            ],
+            "56": [
+              -46.3,
+              -7.4,
+              -13.2
+            ]
+          }
+        }
+      ],
+      "landmarks": []
+    },
+    {
+      "id": "topbrain-006",
+      "subjectCode": "topcow-006",
+      "title": "TopBrain #006",
+      "dataset": "TopBrain (Dec 2026)",
+      "isMniReference": false,
+      "availability": {
+        "CT": false,
+        "CTA": true,
+        "MRA": true,
+        "T1": false,
+        "DWI": false,
+        "ADC": false
+      },
+      "defaultModality": "CTA",
+      "defaultCrosshairMm": [
+        1.2,
+        212.8,
+        -158.0
+      ],
+      "defaultCrosshairBySpace": {
+        "cta_native": [
+          1.2,
+          212.8,
+          -158.0
+        ],
+        "mra_native": [
+          -4.9,
+          48.3,
+          3.4
+        ]
+      },
+      "coordinateSpaceLabel": "Native Scanner (LPS+)",
+      "defaceBadge": "Anonymized & Slab-Cropped Angiogram \u2014 Superior/inferior FOV cuts are scan boundaries, not pathology.",
+      "alignmentSummary": "CTA and TOF-MRA are in native patient LPS+ scanner spaces (not cross-registered); each sequence automatically loads its exact voxel-matched 56-class TB56 vessel mask.",
+      "pathologyNotes": "Left ICA (C1\u2013C7) & Left M2 MCA occlusion on CTA/TOF-MRA + straight/superior sagittal sinus occlusion annotations (TB56 mask)",
+      "clinicalDetails": [
+        "CTA native grid: 286\u00d7369\u00d7216 (0.48\u00d70.48\u00d70.75 mm, LPS+), 39 annotated TB56 vessel classes",
+        "TOF-MRA native grid: 429\u00d7507\u00d7139 (0.35\u00d70.35\u00d70.50 mm, LPS+), 35 annotated TB56 vessel classes",
+        "CTA stenosis/occlusion sites: L-ICA-C6-C7: occlusion; L-ICA-C1-C5: occlusion; StS: occlusion; SSS: occlusion",
+        "TOF-MRA stenosis/occlusion sites: L-ICA-C6-C7: occlusion; L-M2: occlusion"
+      ],
+      "attribution": "TopBrain / TopCoW Challenge (Yang et al., 2026 \u00b7 Zenodo 25041249 \u00b7 Non-commercial with attribution)",
+      "spaces": [
+        {
+          "spaceId": "cta_native",
+          "dimensions": [
+            286,
+            369,
+            216
+          ],
+          "voxelSizeMm": [
+            0.4844,
+            0.4844,
+            0.75
+          ],
+          "orientation": "LPS+",
+          "volumeCount": 2
+        },
+        {
+          "spaceId": "mra_native",
+          "dimensions": [
+            429,
+            507,
+            139
+          ],
+          "voxelSizeMm": [
+            0.3516,
+            0.3516,
+            0.5
+          ],
+          "orientation": "LPS+",
+          "volumeCount": 2
+        }
+      ],
+      "sequences": {
+        "CTA": {
+          "modality": "CTA",
+          "label": "CTA",
+          "url": "/data/cases/topbrain-006/cta.nii.gz",
+          "spaceId": "cta_native",
+          "unit": "HU",
+          "description": "TopBrain CTA (286\u00d7369\u00d7216, 0.48\u00d70.48\u00d70.75 mm, LPS+)",
+          "presets": [
+            {
+              "id": "cta_angio",
+              "label": "CTA Angio (250/400)",
+              "calMin": 50.0,
+              "calMax": 450.0
+            },
+            {
+              "id": "cta_mip",
+              "label": "Dense Contrast (350/700)",
+              "calMin": 0.0,
+              "calMax": 700.0
+            },
+            {
+              "id": "ct_brain",
+              "label": "Parenchyma (40/80)",
+              "calMin": 0.0,
+              "calMax": 80.0
+            },
+            {
+              "id": "ct_bone",
+              "label": "CT Bone / Wide",
+              "calMin": -300.0,
+              "calMax": 1350.0
+            }
+          ]
+        },
+        "MRA": {
+          "modality": "MRA",
+          "label": "TOF-MRA",
+          "url": "/data/cases/topbrain-006/mra.nii.gz",
+          "spaceId": "mra_native",
+          "unit": "arb",
+          "description": "TopBrain TOF-MRA (429\u00d7507\u00d7139, 0.35\u00d70.35\u00d70.50 mm, LPS+)",
+          "presets": [
+            {
+              "id": "mra_tof",
+              "label": "TOF Vessels",
+              "calMin": 62.9,
+              "calMax": 264.6
+            },
+            {
+              "id": "mra_tissue",
+              "label": "TOF + Parenchyma",
+              "calMin": 12.0,
+              "calMax": 174.0
+            }
+          ]
+        }
+      },
+      "nativeMasks": [
+        {
+          "id": "tb56_cta",
+          "name": "56-Class Whole-Brain Vessels (TB56 \u00b7 CTA)",
+          "badge": "39 vessels",
+          "description": "Arteries (1\u201336) + Dural Sinuses & Deep Cerebral Veins (37\u201348) in native CTA space.",
+          "url": "/data/cases/topbrain-006/tb56_cta_mask.nii.gz",
+          "spaceId": "cta_native",
+          "kind": "discrete_lut",
+          "labelSet": "topbrain_tb56",
+          "defaultVisible": true,
+          "defaultOpacity": 0.82,
+          "labelCentroids": {
+            "1": [
+              9.9,
+              188.3,
+              -170.0
+            ],
+            "2": [
+              22.6,
+              185.6,
+              -148.0
+            ],
+            "3": [
+              -6.5,
+              185.6,
+              -149.0
+            ],
+            "4": [
+              22.6,
+              208.2,
+              -150.4
+            ],
+            "5": [
+              36.0,
+              209.5,
+              -148.1
+            ],
+            "6": [
+              1.5,
+              208.8,
+              -152.3
+            ],
+            "7": [
+              -14.4,
+              208.9,
+              -148.2
+            ],
+            "8": [
+              17.6,
+              199.0,
+              -149.2
+            ],
+            "10": [
+              10.3,
+              210.3,
+              -142.7
+            ],
+            "11": [
+              14.4,
+              208.9,
+              -138.7
+            ],
+            "12": [
+              6.7,
+              210.0,
+              -143.8
+            ],
+            "13": [
+              13.6,
+              231.0,
+              -122.5
+            ],
+            "15": [
+              8.6,
+              212.6,
+              -133.1
+            ],
+            "16": [
+              11.5,
+              232.1,
+              -122.9
+            ],
+            "17": [
+              47.4,
+              207.7,
+              -139.1
+            ],
+            "18": [
+              52.1,
+              188.8,
+              -127.1
+            ],
+            "19": [
+              -28.4,
+              209.7,
+              -146.1
+            ],
+            "20": [
+              -41.1,
+              180.7,
+              -133.4
+            ],
+            "21": [
+              14.0,
+              162.3,
+              -138.6
+            ],
+            "22": [
+              -6.2,
+              153.1,
+              -143.2
+            ],
+            "23": [
+              29.4,
+              165.2,
+              -206.1
+            ],
+            "24": [
+              -10.3,
+              168.3,
+              -205.5
+            ],
+            "25": [
+              14.6,
+              191.4,
+              -153.9
+            ],
+            "26": [
+              1.6,
+              191.5,
+              -155.6
+            ],
+            "29": [
+              21.2,
+              173.1,
+              -190.2
+            ],
+            "33": [
+              34.1,
+              230.4,
+              -153.9
+            ],
+            "34": [
+              -9.5,
+              233.0,
+              -155.0
+            ],
+            "35": [
+              33.6,
+              193.7,
+              -182.6
+            ],
+            "36": [
+              -13.3,
+              194.3,
+              -199.1
+            ],
+            "37": [
+              3.2,
+              159.0,
+              -131.7
+            ],
+            "38": [
+              1.2,
+              136.5,
+              -148.2
+            ],
+            "39": [
+              7.0,
+              166.9,
+              -134.0
+            ],
+            "41": [
+              24.2,
+              181.2,
+              -143.1
+            ],
+            "43": [
+              0.2,
+              161.9,
+              -90.7
+            ],
+            "44": [
+              4.2,
+              119.0,
+              -171.2
+            ],
+            "45": [
+              33.3,
+              123.6,
+              -168.0
+            ],
+            "46": [
+              -28.2,
+              127.9,
+              -174.8
+            ],
+            "47": [
+              58.6,
+              148.6,
+              -166.7
+            ],
+            "48": [
+              -49.0,
+              155.1,
+              -173.2
+            ]
+          }
+        },
+        {
+          "id": "tb56_mra",
+          "name": "56-Class Whole-Brain Vessels (TB56 \u00b7 TOF-MRA)",
+          "badge": "35 vessels",
+          "description": "Arteries (1\u201336) + External Carotid / MMA / STA Branches (49\u201356) in native MRA space.",
+          "url": "/data/cases/topbrain-006/tb56_mra_mask.nii.gz",
+          "spaceId": "mra_native",
+          "kind": "discrete_lut",
+          "labelSet": "topbrain_tb56",
+          "defaultVisible": true,
+          "defaultOpacity": 0.82,
+          "labelCentroids": {
+            "1": [
+              1.6,
+              27.8,
+              -14.2
+            ],
+            "2": [
+              14.1,
+              19.8,
+              5.6
+            ],
+            "3": [
+              -13.5,
+              19.7,
+              5.7
+            ],
+            "4": [
+              15.3,
+              41.6,
+              8.1
+            ],
+            "5": [
+              28.3,
+              42.2,
+              10.9
+            ],
+            "6": [
+              -6.8,
+              41.0,
+              8.1
+            ],
+            "7": [
+              -20.6,
+              41.0,
+              12.5
+            ],
+            "8": [
+              9.0,
+              33.7,
+              7.4
+            ],
+            "10": [
+              3.7,
+              42.4,
+              16.6
+            ],
+            "11": [
+              7.8,
+              40.8,
+              20.7
+            ],
+            "12": [
+              -0.6,
+              42.4,
+              16.4
+            ],
+            "13": [
+              5.9,
+              58.7,
+              36.7
+            ],
+            "15": [
+              1.8,
+              42.9,
+              27.6
+            ],
+            "16": [
+              3.0,
+              59.0,
+              36.7
+            ],
+            "17": [
+              40.5,
+              36.5,
+              19.8
+            ],
+            "18": [
+              46.1,
+              20.1,
+              25.0
+            ],
+            "19": [
+              -35.9,
+              38.5,
+              19.5
+            ],
+            "20": [
+              -46.7,
+              20.1,
+              19.3
+            ],
+            "21": [
+              6.4,
+              -12.6,
+              7.6
+            ],
+            "22": [
+              -16.8,
+              -13.4,
+              3.7
+            ],
+            "23": [
+              0.3,
+              20.8,
+              -36.2
+            ],
+            "24": [
+              -8.1,
+              14.7,
+              -34.7
+            ],
+            "25": [
+              5.5,
+              26.5,
+              1.6
+            ],
+            "26": [
+              -11.3,
+              23.7,
+              -3.4
+            ],
+            "27": [
+              10.1,
+              27.8,
+              -20.9
+            ],
+            "28": [
+              -11.1,
+              21.2,
+              -21.6
+            ],
+            "29": [
+              10.9,
+              9.2,
+              -34.6
+            ],
+            "30": [
+              -6.6,
+              5.6,
+              -37.0
+            ],
+            "33": [
+              11.6,
+              50.0,
+              8.7
+            ],
+            "34": [
+              -6.7,
+              53.7,
+              8.3
+            ],
+            "35": [
+              22.2,
+              35.7,
+              -14.9
+            ],
+            "51": [
+              70.3,
+              29.3,
+              -3.9
+            ],
+            "52": [
+              -64.0,
+              47.5,
+              -5.6
+            ],
+            "55": [
+              58.8,
+              47.9,
+              15.3
+            ],
+            "56": [
+              -41.1,
+              51.6,
+              -5.4
+            ]
+          }
+        }
+      ],
+      "landmarks": [
+        {
+          "label": "CTA \u00b7 L-ICA-C6-C7: occlusion",
+          "mm": [
+            1.2,
+            212.8,
+            -158.0
+          ],
+          "spaceId": "cta_native"
+        },
+        {
+          "label": "CTA \u00b7 L-ICA-C1-C5: occlusion",
+          "mm": [
+            -18.7,
+            189.5,
+            -185.8
+          ],
+          "spaceId": "cta_native"
+        },
+        {
+          "label": "CTA \u00b7 StS: occlusion",
+          "mm": [
+            1.2,
+            147.4,
+            -134.8
+          ],
+          "spaceId": "cta_native"
+        },
+        {
+          "label": "CTA \u00b7 SSS: occlusion",
+          "mm": [
+            -5.6,
+            130.4,
+            -80.8
+          ],
+          "spaceId": "cta_native"
+        },
+        {
+          "label": "MRA \u00b7 L-ICA-C6-C7: occlusion",
+          "mm": [
+            -4.9,
+            48.3,
+            3.4
+          ],
+          "spaceId": "mra_native"
+        },
+        {
+          "label": "MRA \u00b7 L-M2: occlusion",
+          "mm": [
+            -30.0,
+            53.0,
+            8.9
+          ],
+          "spaceId": "mra_native"
+        }
+      ]
+    },
+    {
+      "id": "isles24-0005",
+      "subjectCode": "sub-stroke0005",
+      "title": "ISLES'24 #0005",
+      "dataset": "ISLES'24",
+      "isMniReference": false,
+      "availability": {
+        "CT": true,
+        "CTA": true,
+        "MRA": false,
+        "T1": false,
+        "DWI": true,
+        "ADC": true
+      },
+      "defaultModality": "DWI",
+      "defaultCrosshairMm": [
+        -36.2,
+        -46.9,
+        -164.6
+      ],
+      "coordinateSpaceLabel": "Native NCCT (LAS)",
+      "defaceBadge": "Defaced & Slab-Cropped Clinical Scan \u2014 Facial/calvarial cuts reflect de-identification & CT slab FOV, not pathology.",
+      "alignmentSummary": "Admission NCCT, CTA, follow-up DWI/ADC, and lesion/LVO masks are verified in identical linearly co-registered NCCT voxel space (512\u00d7536\u00d769, LAS+).",
+      "pathologyNotes": "Acute Left M1 MCA LVO stroke \u00b7 Left striatocapsular & opercular infarct \u00b7 56.0 mL follow-up DWI lesion (66y F, Admission NIHSS 18, TICI 2c, 24h NIHSS 17)",
+      "clinicalDetails": [
+        "Co-registered NCCT grid: 512\u00d7536\u00d769 (0.41\u00d70.41\u00d72.00 mm, LAS+)",
+        "Follow-up infarct volume: 56.0 mL (166,539 voxels)",
+        "Clinical course: 66y F \u00b7 Admission NIHSS 18 \u00b7 TICI 2c \u00b7 24h NIHSS 17",
+        "Session 1 (Acute): NCCT + CTA + LVO clot mask \u00b7 Session 2 (Follow-up): DWI + ADC + final lesion mask"
+      ],
+      "attribution": "ISLES'24 Challenge Dataset (Riedel et al. / de la Rosa et al., 2024 \u00b7 Zenodo 16748089 \u00b7 CC BY-NC-SA 4.0)",
+      "spaces": [
+        {
+          "spaceId": "ncct",
+          "dimensions": [
+            512,
+            536,
+            69
+          ],
+          "voxelSizeMm": [
+            0.4102,
+            0.4102,
+            2.0
+          ],
+          "orientation": "LAS+",
+          "volumeCount": 7
+        }
+      ],
+      "sequences": {
+        "CT": {
+          "modality": "CT",
+          "label": "NCCT",
+          "url": "/data/cases/isles24-0005/ct.nii.gz",
+          "spaceId": "ncct",
+          "unit": "HU",
+          "description": "Admission Non-Contrast CT (512\u00d7536\u00d769, LAS+)",
+          "presets": [
+            {
+              "id": "ct_brain",
+              "label": "CT Brain (40/80)",
+              "calMin": 0.0,
+              "calMax": 80.0
+            },
+            {
+              "id": "ct_stroke",
+              "label": "Hyperacute Stroke (35/35)",
+              "calMin": 17.5,
+              "calMax": 52.5
+            },
+            {
+              "id": "ct_subdural",
+              "label": "Subdural (75/200)",
+              "calMin": -25.0,
+              "calMax": 175.0
+            },
+            {
+              "id": "ct_bone",
+              "label": "CT Bone / Wide",
+              "calMin": -300.0,
+              "calMax": 1350.0
+            }
+          ]
+        },
+        "CTA": {
+          "modality": "CTA",
+          "label": "CTA",
+          "url": "/data/cases/isles24-0005/cta.nii.gz",
+          "spaceId": "ncct",
+          "unit": "HU",
+          "description": "Admission CTA co-registered to NCCT (512\u00d7536\u00d769, LAS+)",
+          "presets": [
+            {
+              "id": "cta_angio",
+              "label": "CTA Angio (250/400)",
+              "calMin": 50.0,
+              "calMax": 450.0
+            },
+            {
+              "id": "cta_mip",
+              "label": "Dense Contrast (350/700)",
+              "calMin": 0.0,
+              "calMax": 700.0
+            },
+            {
+              "id": "ct_brain",
+              "label": "Parenchyma (40/80)",
+              "calMin": 0.0,
+              "calMax": 80.0
+            },
+            {
+              "id": "ct_bone",
+              "label": "CT Bone / Wide",
+              "calMin": -300.0,
+              "calMax": 1350.0
+            }
+          ]
+        },
+        "DWI": {
+          "modality": "DWI",
+          "label": "DWI",
+          "url": "/data/cases/isles24-0005/dwi.nii.gz",
+          "spaceId": "ncct",
+          "unit": "arb",
+          "description": "Follow-up Diffusion MRI (DWI) co-registered to NCCT (LAS+)",
+          "presets": [
+            {
+              "id": "dwi_stroke",
+              "label": "DWI b1000 Stroke",
+              "calMin": 0.0,
+              "calMax": 553.8
+            },
+            {
+              "id": "dwi_wide",
+              "label": "DWI Wide",
+              "calMin": 0.0,
+              "calMax": 780.6
+            }
+          ]
+        },
+        "ADC": {
+          "modality": "ADC",
+          "label": "ADC",
+          "url": "/data/cases/isles24-0005/adc.nii.gz",
+          "spaceId": "ncct",
+          "unit": "10\u207b\u00b3 mm\u00b2/s",
+          "description": "Follow-up Apparent Diffusion Coefficient (ADC) co-registered to NCCT (LAS+)",
+          "presets": [
+            {
+              "id": "adc_quant",
+              "label": "ADC Map (0.15\u20132.4)",
+              "calMin": 0.15,
+              "calMax": 2.4
+            },
+            {
+              "id": "adc_core",
+              "label": "Core Contrast (0.25\u20131.5)",
+              "calMin": 0.25,
+              "calMax": 1.5
+            }
+          ]
+        }
+      },
+      "nativeMasks": [
+        {
+          "id": "infarct_lesion",
+          "name": "Follow-up Infarct Mask (DWI Lesion)",
+          "badge": "56.0 mL",
+          "description": "Sub-acute ischemic infarct core segmented on follow-up MRI, co-registered to NCCT.",
+          "url": "/data/cases/isles24-0005/infarct_mask.nii.gz",
+          "spaceId": "ncct",
+          "kind": "binary",
+          "color": [
+            239,
+            68,
+            68
+          ],
+          "defaultVisible": true,
+          "defaultOpacity": 0.55
+        },
+        {
+          "id": "lvo_clot",
+          "name": "Acute LVO Thrombus Site (CTA)",
+          "badge": "15 vox",
+          "description": "Large-vessel occlusion thrombus annotation on admission CTA (space-ncct).",
+          "url": "/data/cases/isles24-0005/lvo_mask.nii.gz",
+          "spaceId": "ncct",
+          "kind": "binary",
+          "color": [
+            250,
+            204,
+            21
+          ],
+          "defaultVisible": true,
+          "defaultOpacity": 0.92
+        },
+        {
+          "id": "isles_cow",
+          "name": "Circle of Willis Vessels (CTA Auto-Seg)",
+          "badge": "11 vessels",
+          "description": "Automated Circle of Willis arterial segmentation over admission CTA (space-ncct).",
+          "url": "/data/cases/isles24-0005/cow_mask.nii.gz",
+          "spaceId": "ncct",
+          "kind": "discrete_lut",
+          "labelSet": "isles_cow",
+          "defaultVisible": false,
+          "defaultOpacity": 0.78,
+          "labelCentroids": {
+            "1": [
+              -0.3,
+              -63.4,
+              -182.2
+            ],
+            "2": [
+              12.5,
+              -63.7,
+              -172.2
+            ],
+            "3": [
+              -11.5,
+              -59.4,
+              -176.6
+            ],
+            "4": [
+              13.9,
+              -44.2,
+              -181.2
+            ],
+            "5": [
+              26.2,
+              -41.9,
+              -178.2
+            ],
+            "6": [
+              -9.6,
+              -43.3,
+              -181.8
+            ],
+            "7": [
+              -18.5,
+              -41.5,
+              -180.1
+            ],
+            "8": [
+              8.4,
+              -53.6,
+              -177.8
+            ],
+            "10": [
+              1.3,
+              -39.3,
+              -178.1
+            ],
+            "11": [
+              7.2,
+              -39.5,
+              -177.6
+            ],
+            "12": [
+              -2.6,
+              -36.5,
+              -177.2
+            ]
+          }
+        }
+      ],
+      "landmarks": [
+        {
+          "label": "Infarct Core (56.0 mL)",
+          "mm": [
+            -36.2,
+            -46.9,
+            -164.6
+          ],
+          "spaceId": "ncct"
+        },
+        {
+          "label": "Acute LVO Clot Site (CTA)",
+          "mm": [
+            -20.7,
+            -41.0,
+            -180.1
+          ],
+          "spaceId": "ncct"
+        }
+      ]
+    },
+    {
+      "id": "isles24-0002",
+      "subjectCode": "sub-stroke0002",
+      "title": "ISLES'24 #0002",
+      "dataset": "ISLES'24",
+      "isMniReference": false,
+      "availability": {
+        "CT": true,
+        "CTA": true,
+        "MRA": false,
+        "T1": false,
+        "DWI": true,
+        "ADC": true
+      },
+      "defaultModality": "DWI",
+      "defaultCrosshairMm": [
+        26.9,
+        -121.1,
+        -114.1
+      ],
+      "coordinateSpaceLabel": "Native NCCT (LAS)",
+      "defaceBadge": "Defaced & Slab-Cropped Clinical Scan \u2014 Facial/calvarial cuts reflect de-identification & CT slab FOV, not pathology.",
+      "alignmentSummary": "Admission NCCT, CTA, follow-up DWI/ADC, and lesion/LVO masks are verified in identical linearly co-registered NCCT voxel space (512\u00d7605\u00d775, LAS+).",
+      "pathologyNotes": "Acute Right M1 MCA LVO stroke \u00b7 Large right hemispheric MCA territory infarct \u00b7 184.4 mL follow-up DWI lesion (85y F, Admission NIHSS 8, TICI 2c, 24h NIHSS 8)",
+      "clinicalDetails": [
+        "Co-registered NCCT grid: 512\u00d7605\u00d775 (0.54\u00d70.54\u00d72.00 mm, LAS+)",
+        "Follow-up infarct volume: 184.4 mL (314,986 voxels)",
+        "Clinical course: 85y F \u00b7 Admission NIHSS 8 \u00b7 TICI 2c \u00b7 24h NIHSS 8",
+        "Session 1 (Acute): NCCT + CTA + LVO clot mask \u00b7 Session 2 (Follow-up): DWI + ADC + final lesion mask"
+      ],
+      "attribution": "ISLES'24 Challenge Dataset (Riedel et al. / de la Rosa et al., 2024 \u00b7 Zenodo 16748089 \u00b7 CC BY-NC-SA 4.0)",
+      "spaces": [
+        {
+          "spaceId": "ncct",
+          "dimensions": [
+            512,
+            605,
+            75
+          ],
+          "voxelSizeMm": [
+            0.541,
+            0.541,
+            2.0
+          ],
+          "orientation": "LAS+",
+          "volumeCount": 7
+        }
+      ],
+      "sequences": {
+        "CT": {
+          "modality": "CT",
+          "label": "NCCT",
+          "url": "/data/cases/isles24-0002/ct.nii.gz",
+          "spaceId": "ncct",
+          "unit": "HU",
+          "description": "Admission Non-Contrast CT (512\u00d7605\u00d775, LAS+)",
+          "presets": [
+            {
+              "id": "ct_brain",
+              "label": "CT Brain (40/80)",
+              "calMin": 0.0,
+              "calMax": 80.0
+            },
+            {
+              "id": "ct_stroke",
+              "label": "Hyperacute Stroke (35/35)",
+              "calMin": 17.5,
+              "calMax": 52.5
+            },
+            {
+              "id": "ct_subdural",
+              "label": "Subdural (75/200)",
+              "calMin": -25.0,
+              "calMax": 175.0
+            },
+            {
+              "id": "ct_bone",
+              "label": "CT Bone / Wide",
+              "calMin": -300.0,
+              "calMax": 1350.0
+            }
+          ]
+        },
+        "CTA": {
+          "modality": "CTA",
+          "label": "CTA",
+          "url": "/data/cases/isles24-0002/cta.nii.gz",
+          "spaceId": "ncct",
+          "unit": "HU",
+          "description": "Admission CTA co-registered to NCCT (512\u00d7605\u00d775, LAS+)",
+          "presets": [
+            {
+              "id": "cta_angio",
+              "label": "CTA Angio (250/400)",
+              "calMin": 50.0,
+              "calMax": 450.0
+            },
+            {
+              "id": "cta_mip",
+              "label": "Dense Contrast (350/700)",
+              "calMin": 0.0,
+              "calMax": 700.0
+            },
+            {
+              "id": "ct_brain",
+              "label": "Parenchyma (40/80)",
+              "calMin": 0.0,
+              "calMax": 80.0
+            },
+            {
+              "id": "ct_bone",
+              "label": "CT Bone / Wide",
+              "calMin": -300.0,
+              "calMax": 1350.0
+            }
+          ]
+        },
+        "DWI": {
+          "modality": "DWI",
+          "label": "DWI",
+          "url": "/data/cases/isles24-0002/dwi.nii.gz",
+          "spaceId": "ncct",
+          "unit": "arb",
+          "description": "Follow-up Diffusion MRI (DWI) co-registered to NCCT (LAS+)",
+          "presets": [
+            {
+              "id": "dwi_stroke",
+              "label": "DWI b1000 Stroke",
+              "calMin": 0.0,
+              "calMax": 582.3
+            },
+            {
+              "id": "dwi_wide",
+              "label": "DWI Wide",
+              "calMin": 0.0,
+              "calMax": 733.0
+            }
+          ]
+        },
+        "ADC": {
+          "modality": "ADC",
+          "label": "ADC",
+          "url": "/data/cases/isles24-0002/adc.nii.gz",
+          "spaceId": "ncct",
+          "unit": "10\u207b\u00b3 mm\u00b2/s",
+          "description": "Follow-up Apparent Diffusion Coefficient (ADC) co-registered to NCCT (LAS+)",
+          "presets": [
+            {
+              "id": "adc_quant",
+              "label": "ADC Map (0.15\u20132.4)",
+              "calMin": 0.15,
+              "calMax": 2.4
+            },
+            {
+              "id": "adc_core",
+              "label": "Core Contrast (0.25\u20131.5)",
+              "calMin": 0.25,
+              "calMax": 1.5
+            }
+          ]
+        }
+      },
+      "nativeMasks": [
+        {
+          "id": "infarct_lesion",
+          "name": "Follow-up Infarct Mask (DWI Lesion)",
+          "badge": "184.4 mL",
+          "description": "Sub-acute ischemic infarct core segmented on follow-up MRI, co-registered to NCCT.",
+          "url": "/data/cases/isles24-0002/infarct_mask.nii.gz",
+          "spaceId": "ncct",
+          "kind": "binary",
+          "color": [
+            239,
+            68,
+            68
+          ],
+          "defaultVisible": true,
+          "defaultOpacity": 0.55
+        },
+        {
+          "id": "lvo_clot",
+          "name": "Acute LVO Thrombus Site (CTA)",
+          "badge": "12 vox",
+          "description": "Large-vessel occlusion thrombus annotation on admission CTA (space-ncct).",
+          "url": "/data/cases/isles24-0002/lvo_mask.nii.gz",
+          "spaceId": "ncct",
+          "kind": "binary",
+          "color": [
+            250,
+            204,
+            21
+          ],
+          "defaultVisible": true,
+          "defaultOpacity": 0.92
+        },
+        {
+          "id": "isles_cow",
+          "name": "Circle of Willis Vessels (CTA Auto-Seg)",
+          "badge": "10 vessels",
+          "description": "Automated Circle of Willis arterial segmentation over admission CTA (space-ncct).",
+          "url": "/data/cases/isles24-0002/cow_mask.nii.gz",
+          "spaceId": "ncct",
+          "kind": "discrete_lut",
+          "labelSet": "isles_cow",
+          "defaultVisible": false,
+          "defaultOpacity": 0.78,
+          "labelCentroids": {
+            "1": [
+              -5.7,
+              -83.5,
+              -143.5
+            ],
+            "2": [
+              4.4,
+              -90.7,
+              -136.1
+            ],
+            "3": [
+              -19.2,
+              -86.2,
+              -140.2
+            ],
+            "4": [
+              3.5,
+              -71.7,
+              -133.0
+            ],
+            "5": [
+              14.7,
+              -76.0,
+              -130.2
+            ],
+            "6": [
+              -17.5,
+              -69.2,
+              -136.9
+            ],
+            "7": [
+              -30.6,
+              -69.1,
+              -133.9
+            ],
+            "10": [
+              -7.8,
+              -72.7,
+              -127.3
+            ],
+            "11": [
+              -3.9,
+              -69.9,
+              -123.9
+            ],
+            "12": [
+              -11.3,
+              -69.5,
+              -125.0
+            ]
+          }
+        }
+      ],
+      "landmarks": [
+        {
+          "label": "Infarct Core (184.4 mL)",
+          "mm": [
+            26.9,
+            -121.1,
+            -114.1
+          ],
+          "spaceId": "ncct"
+        },
+        {
+          "label": "Acute LVO Clot Site (CTA)",
+          "mm": [
+            20.3,
+            -77.0,
+            -128.7
+          ],
+          "spaceId": "ncct"
+        }
+      ]
+    },
+    {
+      "id": "isles24-0001",
+      "subjectCode": "sub-stroke0001",
+      "title": "ISLES'24 #0001",
+      "dataset": "ISLES'24",
+      "isMniReference": false,
+      "availability": {
+        "CT": true,
+        "CTA": true,
+        "MRA": false,
+        "T1": false,
+        "DWI": true,
+        "ADC": true
+      },
+      "defaultModality": "DWI",
+      "defaultCrosshairMm": [
+        -42.8,
+        -97.4,
+        -116.3
+      ],
+      "coordinateSpaceLabel": "Native NCCT (LAS)",
+      "defaceBadge": "Defaced & Slab-Cropped Clinical Scan \u2014 Facial/calvarial cuts reflect de-identification & CT slab FOV, not pathology.",
+      "alignmentSummary": "Admission NCCT, CTA, follow-up DWI/ADC, and lesion/LVO masks are verified in identical linearly co-registered NCCT voxel space (512\u00d7595\u00d775, LAS+).",
+      "pathologyNotes": "Acute Left M1/M2 MCA LVO stroke \u00b7 Focal left insular-opercular infarct post-EVT \u00b7 7.6 mL follow-up DWI lesion (85y M, Admission NIHSS 19, TICI 2c, 24h NIHSS 15)",
+      "clinicalDetails": [
+        "Co-registered NCCT grid: 512\u00d7595\u00d775 (0.47\u00d70.47\u00d72.00 mm, LAS+)",
+        "Follow-up infarct volume: 7.6 mL (17,314 voxels)",
+        "Clinical course: 85y M \u00b7 Admission NIHSS 19 \u00b7 TICI 2c \u00b7 24h NIHSS 15",
+        "Session 1 (Acute): NCCT + CTA + LVO clot mask \u00b7 Session 2 (Follow-up): DWI + ADC + final lesion mask"
+      ],
+      "attribution": "ISLES'24 Challenge Dataset (Riedel et al. / de la Rosa et al., 2024 \u00b7 Zenodo 16748089 \u00b7 CC BY-NC-SA 4.0)",
+      "spaces": [
+        {
+          "spaceId": "ncct",
+          "dimensions": [
+            512,
+            595,
+            75
+          ],
+          "voxelSizeMm": [
+            0.4688,
+            0.4687,
+            2.0
+          ],
+          "orientation": "LAS+",
+          "volumeCount": 7
+        }
+      ],
+      "sequences": {
+        "CT": {
+          "modality": "CT",
+          "label": "NCCT",
+          "url": "/data/cases/isles24-0001/ct.nii.gz",
+          "spaceId": "ncct",
+          "unit": "HU",
+          "description": "Admission Non-Contrast CT (512\u00d7595\u00d775, LAS+)",
+          "presets": [
+            {
+              "id": "ct_brain",
+              "label": "CT Brain (40/80)",
+              "calMin": 0.0,
+              "calMax": 80.0
+            },
+            {
+              "id": "ct_stroke",
+              "label": "Hyperacute Stroke (35/35)",
+              "calMin": 17.5,
+              "calMax": 52.5
+            },
+            {
+              "id": "ct_subdural",
+              "label": "Subdural (75/200)",
+              "calMin": -25.0,
+              "calMax": 175.0
+            },
+            {
+              "id": "ct_bone",
+              "label": "CT Bone / Wide",
+              "calMin": -300.0,
+              "calMax": 1350.0
+            }
+          ]
+        },
+        "CTA": {
+          "modality": "CTA",
+          "label": "CTA",
+          "url": "/data/cases/isles24-0001/cta.nii.gz",
+          "spaceId": "ncct",
+          "unit": "HU",
+          "description": "Admission CTA co-registered to NCCT (512\u00d7595\u00d775, LAS+)",
+          "presets": [
+            {
+              "id": "cta_angio",
+              "label": "CTA Angio (250/400)",
+              "calMin": 50.0,
+              "calMax": 450.0
+            },
+            {
+              "id": "cta_mip",
+              "label": "Dense Contrast (350/700)",
+              "calMin": 0.0,
+              "calMax": 700.0
+            },
+            {
+              "id": "ct_brain",
+              "label": "Parenchyma (40/80)",
+              "calMin": 0.0,
+              "calMax": 80.0
+            },
+            {
+              "id": "ct_bone",
+              "label": "CT Bone / Wide",
+              "calMin": -300.0,
+              "calMax": 1350.0
+            }
+          ]
+        },
+        "DWI": {
+          "modality": "DWI",
+          "label": "DWI",
+          "url": "/data/cases/isles24-0001/dwi.nii.gz",
+          "spaceId": "ncct",
+          "unit": "arb",
+          "description": "Follow-up Diffusion MRI (DWI) co-registered to NCCT (LAS+)",
+          "presets": [
+            {
+              "id": "dwi_stroke",
+              "label": "DWI b1000 Stroke",
+              "calMin": 0.0,
+              "calMax": 597.1
+            },
+            {
+              "id": "dwi_wide",
+              "label": "DWI Wide",
+              "calMin": 0.0,
+              "calMax": 851.5
+            }
+          ]
+        },
+        "ADC": {
+          "modality": "ADC",
+          "label": "ADC",
+          "url": "/data/cases/isles24-0001/adc.nii.gz",
+          "spaceId": "ncct",
+          "unit": "10\u207b\u00b3 mm\u00b2/s",
+          "description": "Follow-up Apparent Diffusion Coefficient (ADC) co-registered to NCCT (LAS+)",
+          "presets": [
+            {
+              "id": "adc_quant",
+              "label": "ADC Map (0.15\u20132.4)",
+              "calMin": 0.15,
+              "calMax": 2.4
+            },
+            {
+              "id": "adc_core",
+              "label": "Core Contrast (0.25\u20131.5)",
+              "calMin": 0.25,
+              "calMax": 1.5
+            }
+          ]
+        }
+      },
+      "nativeMasks": [
+        {
+          "id": "infarct_lesion",
+          "name": "Follow-up Infarct Mask (DWI Lesion)",
+          "badge": "7.6 mL",
+          "description": "Sub-acute ischemic infarct core segmented on follow-up MRI, co-registered to NCCT.",
+          "url": "/data/cases/isles24-0001/infarct_mask.nii.gz",
+          "spaceId": "ncct",
+          "kind": "binary",
+          "color": [
+            239,
+            68,
+            68
+          ],
+          "defaultVisible": true,
+          "defaultOpacity": 0.55
+        },
+        {
+          "id": "lvo_clot",
+          "name": "Acute LVO Thrombus Site (CTA)",
+          "badge": "16 vox",
+          "description": "Large-vessel occlusion thrombus annotation on admission CTA (space-ncct).",
+          "url": "/data/cases/isles24-0001/lvo_mask.nii.gz",
+          "spaceId": "ncct",
+          "kind": "binary",
+          "color": [
+            250,
+            204,
+            21
+          ],
+          "defaultVisible": true,
+          "defaultOpacity": 0.92
+        },
+        {
+          "id": "isles_cow",
+          "name": "Circle of Willis Vessels (CTA Auto-Seg)",
+          "badge": "8 vessels",
+          "description": "Automated Circle of Willis arterial segmentation over admission CTA (space-ncct).",
+          "url": "/data/cases/isles24-0001/cow_mask.nii.gz",
+          "spaceId": "ncct",
+          "kind": "discrete_lut",
+          "labelSet": "isles_cow",
+          "defaultVisible": false,
+          "defaultOpacity": 0.78,
+          "labelCentroids": {
+            "1": [
+              -2.5,
+              -101.1,
+              -136.1
+            ],
+            "2": [
+              4.2,
+              -97.7,
+              -127.9
+            ],
+            "3": [
+              -9.0,
+              -99.9,
+              -130.6
+            ],
+            "4": [
+              6.8,
+              -83.2,
+              -126.1
+            ],
+            "6": [
+              -15.5,
+              -84.8,
+              -126.6
+            ],
+            "7": [
+              -27.9,
+              -86.1,
+              -121.5
+            ],
+            "11": [
+              1.3,
+              -83.2,
+              -119.9
+            ],
+            "12": [
+              -15.9,
+              -86.2,
+              -120.7
+            ]
+          }
+        }
+      ],
+      "landmarks": [
+        {
+          "label": "Infarct Core (7.6 mL)",
+          "mm": [
+            -42.8,
+            -97.4,
+            -116.3
+          ],
+          "spaceId": "ncct"
+        },
+        {
+          "label": "Acute LVO Clot Site (CTA)",
+          "mm": [
+            -34.0,
+            -83.6,
+            -122.0
+          ],
+          "spaceId": "ncct"
+        }
+      ]
+    }
+  ]
+}

@@ -479,10 +479,7 @@ function buildSyndromeCopy(
   vessel: VesselId | null,
   infarcted: Set<number>,
   atRisk: Set<number>,
-  watershed: Set<number>,
-  variants: CoWVariants,
-  collaterals: SimulationConfig['collaterals'],
-  mapMmHg: number
+  variants: CoWVariants
 ): {
   title: string;
   summary: string;
@@ -490,25 +487,12 @@ function buildSyndromeCopy(
   mechanism: string;
 } {
   if (!vessel) {
-    if (watershed.size > 0) {
-      return {
-        title: 'Global Systemic Hypoperfusion (Watershed)',
-        summary: `Low mean arterial pressure (MAP ${mapMmHg} mmHg) with ${collaterals} collateral reserve reduces perfusion pressure at the distal junctions between major vascular territories.`,
-        deficits: [
-          'Bilateral proximal arm/leg weakness ("man-in-the-barrel" in ACA–MCA border zone)',
-          'Visual/visuospatial disturbance or cortical blindness (MCA–PCA border zone)',
-          'Subcortical executive slowing / confusion (internal deep border zone)',
-        ],
-        mechanism:
-          'No single artery is occluded; border-zone voxels (3 mm morphological junctions between ACA, MCA, PCA, and deep perforators) are highlighted in gold.',
-      };
-    }
     return {
       title: 'Patent Circle of Willis',
       summary:
         'All arterial segments and territories are perfused. Click any vessel in the schematic or dropdown to drop a thrombus.',
       deficits: [],
-      mechanism: 'Baseline normal perfusion across ACA, MCA, PCA, and vertebrobasilar trees.',
+      mechanism: 'Baseline patent flow across ACA, MCA, PCA, and vertebrobasilar trees.',
     };
   }
 
@@ -528,10 +512,10 @@ function buildSyndromeCopy(
     if (!hasAca && !hasMcaInf && !hasMcaRisk && !hasPca) {
       return {
         title: `${sideWord(side)} ICA Occlusion — CoW Compensated`,
-        summary: `Complete Circle of Willis (patent ACom + ${sideWord(side)} PCom) with good collaterals and MAP ${mapMmHg} mmHg maintains adequate cross-flow to the ${sideWord(side)} hemisphere.`,
+        summary: `Complete Circle of Willis (patent ACom + ${sideWord(side)} PCom) maintains cross-flow to the ${sideWord(side)} hemisphere.`,
         deficits: [
           'May remain asymptomatic or cause transient ischemic attacks (amaurosis fugax if ophthalmic artery involved)',
-          'Hemodynamic risk rises sharply if blood pressure drops or collateral channels narrow',
+          'Risk rises if collateral channels are hypoplastic or occluded',
         ],
         mechanism:
           'Antegrade flow from the contralateral ICA via ACom and from the basilar via PCom bypasses the occluded ICA.',
@@ -568,11 +552,11 @@ function buildSyndromeCopy(
       title: `${sideWord(side)} ICA Occlusion (${parts.join(' + ')})`,
       summary: hasPca && hasAca && hasMcaInf
         ? `Pan-hemispheric ${sideWord(side)} infarction involving ACA, MCA, and fetal PCA beds.`
-        : `Downstream ischemia across ${parts.join(', ')} due to insufficient Circle of Willis bypass.`,
+        : `Downstream ischemia across ${parts.join(', ')} due to incomplete Circle of Willis bypass.`,
       deficits,
       mechanism: variantCause
-        ? `CoW variant (${variantCause}) prevents full collateral compensation; MAP ${mapMmHg} mmHg, collaterals: ${collaterals}.`
-        : `Collateral status (${collaterals}) or MAP (${mapMmHg} mmHg) is insufficient to sustain the large ${sideWord(side)} ICA bed.`,
+        ? `CoW variant (${variantCause}) removes bypass routes around the occluded ${sideWord(side)} ICA.`
+        : `Incomplete Circle of Willis compensation distal to the occluded ${sideWord(side)} ICA.`,
     };
   }
 
@@ -820,18 +804,17 @@ function buildSyndromeCopy(
 }
 
 /**
- * Deterministic graph-based Circle of Willis reachability + simplified perfusion/watershed model.
+ * Deterministic graph-based Circle of Willis reachability model.
  * Educational schematic — NOT patient-specific hemodynamics.
  */
 export function simulateOcclusion(config: SimulationConfig): SimulationResult {
-  const { occludedVessel, variants, collaterals, perfusionMapMmHg } = config;
+  const { occludedVessel, variants } = config;
   const { edges, absent, warnings } = buildActiveEdges(variants, occludedVessel);
   const vesselStatus = initStatusMap(absent);
 
   const infarctedSubIds = new Set<number>();
   const atRiskSubIds = new Set<number>();
   const sparedByCollateralSubIds = new Set<number>();
-  const watershedZoneIds = new Set<number>();
   const sparedNotes: string[] = [];
 
   if (occludedVessel) {
@@ -840,19 +823,6 @@ export function simulateOcclusion(config: SimulationConfig): SimulationResult {
 
   const directNodes = bfsReachable(edges, false);
   const fullNodes = bfsReachable(edges, true);
-
-  const addWatershed = (zones: number[]) => {
-    for (const z of zones) watershedZoneIds.add(z);
-  };
-
-  // Global systemic hypotension watershed (applies with or without a clot)
-  const globalHypoThreshold = collaterals === 'poor' ? 75 : 70;
-  if (perfusionMapMmHg < globalHypoThreshold) {
-    addWatershed([1, 2, 3, 4, 5, 6]);
-    if (perfusionMapMmHg < 60) {
-      addWatershed([7, 8]);
-    }
-  }
 
   const markTerritories = (
     vessel: VesselId,
@@ -890,7 +860,6 @@ export function simulateOcclusion(config: SimulationConfig): SimulationResult {
     const acomPatent = !variants.absentACom;
     const nonFetalPcomPatent =
       !fetal && !(isLeft ? variants.absentLPCom : variants.absentRPCom);
-    const bzSide = isLeft ? [1, 3, 5] : [2, 4, 6];
 
     // 1. ACA (A2 & medial LS) — ACom reliably rescues A2
     if (acomPatent) {
@@ -902,28 +871,16 @@ export function simulateOcclusion(config: SimulationConfig): SimulationResult {
       markTerritories(a1, 'infarct', 'unperfused');
     }
 
-    // 2. MCA + anterior choroidal (+ fetal PCA) — depends on CoW redundancy + collaterals + MAP
-    const routeCount = (acomPatent ? 1 : 0) + (nonFetalPcomPatent ? 1 : 0);
-
+    // 2. MCA + anterior choroidal (+ fetal PCA) — depends on CoW connectivity
     let mcaOutcome: 'infarct' | 'risk' | 'spared';
-    if (routeCount === 0) {
-      mcaOutcome = 'infarct';
-    } else if (acomPatent && !nonFetalPcomPatent) {
-      // Isolated ACom without non-fetal PCom backup: posterior rescue to the large MCA bed is lost
-      mcaOutcome = 'infarct';
+    if (acomPatent && nonFetalPcomPatent) {
+      mcaOutcome = 'spared';
     } else if (!acomPatent && nonFetalPcomPatent) {
-      // PCom alone provides partial backup when collaterals are good & BP preserved
-      mcaOutcome =
-        collaterals === 'good' && perfusionMapMmHg >= 80 ? 'risk' : 'infarct';
+      // PCom alone provides partial backup; mark MCA as collateral-dependent / at-risk
+      mcaOutcome = 'risk';
     } else {
-      // Complete CoW: both ACom and non-fetal PCom patent
-      if (collaterals === 'good' && perfusionMapMmHg >= 80) {
-        mcaOutcome = 'spared';
-      } else if (collaterals === 'poor' || perfusionMapMmHg < 65) {
-        mcaOutcome = 'infarct';
-      } else {
-        mcaOutcome = 'risk';
-      }
+      // Absent PCom or fetal PCA removes posterior rescue to the large MCA bed
+      mcaOutcome = 'infarct';
     }
 
     const mcaFlow: VesselFlowStatus =
@@ -943,8 +900,6 @@ export function simulateOcclusion(config: SimulationConfig): SimulationResult {
       sparedNotes.push(
         `${sideWord(side)} MCA spared via complete Circle of Willis (ACom + ${sideWord(side)} PCom)`
       );
-    } else if (mcaOutcome === 'risk' || collaterals !== 'good' || perfusionMapMmHg < 80) {
-      addWatershed(bzSide);
     }
   } else if (occludedVessel === 'L_A1' || occludedVessel === 'R_A1') {
     const isLeft = occludedVessel === 'L_A1';
@@ -956,9 +911,6 @@ export function simulateOcclusion(config: SimulationConfig): SimulationResult {
       sparedNotes.push(`${sideWord(isLeft ? 'L' : 'R')} A2 cortical territory spared via ACom`);
     } else {
       markTerritories(a2, 'infarct', 'unperfused');
-    }
-    if (collaterals !== 'good' || perfusionMapMmHg < 80) {
-      addWatershed(isLeft ? [1] : [2]);
     }
   } else if (occludedVessel === 'L_P1' || occludedVessel === 'R_P1') {
     const isLeft = occludedVessel === 'L_P1';
@@ -974,9 +926,6 @@ export function simulateOcclusion(config: SimulationConfig): SimulationResult {
       sparedNotes.push(`${sideWord(isLeft ? 'L' : 'R')} P2 visual cortex spared via patent PCom`);
     } else {
       markTerritories(p2, 'infarct', 'unperfused');
-    }
-    if (collaterals !== 'good' || perfusionMapMmHg < 80) {
-      addWatershed(isLeft ? [3] : [4]);
     }
   } else if (occludedVessel === 'BASILAR') {
     markTerritories('BASILAR', 'infarct', 'occluded');
@@ -995,9 +944,6 @@ export function simulateOcclusion(config: SimulationConfig): SimulationResult {
         markTerritories(p2, 'infarct', 'unperfused');
       }
     }
-    if (collaterals !== 'good' || perfusionMapMmHg < 80) {
-      addWatershed([3, 4, 7, 8]);
-    }
   } else if (occludedVessel === 'L_VERT' || occludedVessel === 'R_VERT') {
     const isLeft = occludedVessel === 'L_VERT';
     const pica: VesselId = isLeft ? 'L_PICA' : 'R_PICA';
@@ -1009,18 +955,12 @@ export function simulateOcclusion(config: SimulationConfig): SimulationResult {
     } else {
       markTerritories('BASILAR', 'infarct', 'unperfused');
     }
-    if (collaterals !== 'good' || perfusionMapMmHg < 80) {
-      addWatershed(isLeft ? [7] : [8]);
-    }
   } else if (occludedVessel === 'L_M1' || occludedVessel === 'R_M1') {
     const isLeft = occludedVessel === 'L_M1';
     for (const v of (isLeft
       ? ['L_M1', 'L_LENT', 'L_M2_SUP', 'L_M2_INF']
       : ['R_M1', 'R_LENT', 'R_M2_SUP', 'R_M2_INF']) as VesselId[]) {
       markTerritories(v, 'infarct', v === occludedVessel ? 'occluded' : 'unperfused');
-    }
-    if (collaterals !== 'good' || perfusionMapMmHg < 80) {
-      addWatershed(isLeft ? [1, 3, 5] : [2, 4, 6]);
     }
   } else if (occludedVessel === 'L_PCOM' || occludedVessel === 'R_PCOM') {
     const isLeft = occludedVessel === 'L_PCOM';
@@ -1032,22 +972,6 @@ export function simulateOcclusion(config: SimulationConfig): SimulationResult {
   } else if (occludedVessel && occludedVessel !== 'ACOM') {
     // End-arterial branches: M2 sup/inf, lenticulostriates, A2, P2, SCA, PICA, AICA
     markTerritories(occludedVessel, 'infarct', 'occluded');
-    if (collaterals !== 'good' || perfusionMapMmHg < 80) {
-      if (occludedVessel === 'L_A2') addWatershed([1]);
-      if (occludedVessel === 'R_A2') addWatershed([2]);
-      if (occludedVessel === 'L_M2_SUP' || occludedVessel === 'L_M2_INF') addWatershed([1, 3]);
-      if (occludedVessel === 'R_M2_SUP' || occludedVessel === 'R_M2_INF') addWatershed([2, 4]);
-      if (occludedVessel === 'L_LENT') addWatershed([5]);
-      if (occludedVessel === 'R_LENT') addWatershed([6]);
-      if (occludedVessel === 'L_P2') addWatershed([3]);
-      if (occludedVessel === 'R_P2') addWatershed([4]);
-      if (occludedVessel === 'L_SCA' || occludedVessel === 'L_PICA' || occludedVessel === 'L_AICA') {
-        addWatershed([7]);
-      }
-      if (occludedVessel === 'R_SCA' || occludedVessel === 'R_PICA' || occludedVessel === 'R_AICA') {
-        addWatershed([8]);
-      }
-    }
   }
 
   // Flag any non-occluded communicating vessel carrying collateral flow
@@ -1061,13 +985,10 @@ export function simulateOcclusion(config: SimulationConfig): SimulationResult {
     occludedVessel,
     infarctedSubIds,
     atRiskSubIds,
-    watershedZoneIds,
-    variants,
-    collaterals,
-    perfusionMapMmHg
+    variants
   );
 
-  const isActive = occludedVessel !== null || watershedZoneIds.size > 0;
+  const isActive = occludedVessel !== null;
 
   return {
     isActive,
@@ -1076,10 +997,8 @@ export function simulateOcclusion(config: SimulationConfig): SimulationResult {
     infarctedSubIds,
     atRiskSubIds,
     sparedByCollateralSubIds,
-    watershedZoneIds,
     infarctedLabels: labelsFromIds(infarctedSubIds, SUB_TERRITORY_NAMES),
     atRiskLabels: labelsFromIds(atRiskSubIds, SUB_TERRITORY_NAMES),
-    watershedLabels: labelsFromIds(watershedZoneIds, BORDER_ZONE_NAMES),
     sparedNotes,
     syndromeTitle: copy.title,
     syndromeSummary: copy.summary,

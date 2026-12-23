@@ -1,5 +1,7 @@
 export type ArterialLevel = 'major' | 'sub';
 export type DisplayConvention = 'radiological' | 'neurological';
+export type BaseModality = 'mri' | 'ct_brain' | 'ct_bone';
+export type SequenceKey = 'CT' | 'CTA' | 'MRA' | 'T1' | 'DWI' | 'ADC';
 
 export interface AtlasLabel {
   id: number;
@@ -43,7 +45,121 @@ export interface PearlsFile {
   entries: PearlEntry[];
 }
 
+/* ---------- Multi-Subject Case Manifest (`cases.json`) ---------- */
+
+export interface WindowLevelPreset {
+  id: string;
+  label: string;
+  calMin: number;
+  calMax: number;
+}
+
+export interface CaseSequenceSpec {
+  modality: SequenceKey;
+  label: string;
+  url: string;
+  spaceId: string;
+  unit: string;
+  description: string;
+  presets: WindowLevelPreset[];
+}
+
+export interface NativeMaskSpec {
+  id: string;
+  name: string;
+  badge: string;
+  description: string;
+  url: string;
+  spaceId: string;
+  kind: 'discrete_lut' | 'binary';
+  labelSet?: 'topbrain_tb56' | 'isles_cow';
+  color?: [number, number, number];
+  defaultVisible: boolean;
+  defaultOpacity: number;
+  labelCentroids?: Record<string, [number, number, number]>;
+}
+
+export interface CaseSpaceSpec {
+  spaceId: string;
+  dimensions: [number, number, number];
+  voxelSizeMm: [number, number, number];
+  orientation: string;
+  volumeCount: number;
+}
+
+export interface CaseLandmark {
+  label: string;
+  mm: [number, number, number];
+  spaceId?: string;
+}
+
+export interface CaseEntry {
+  id: string;
+  subjectCode: string;
+  title: string;
+  dataset: string;
+  isMniReference: boolean;
+  availability: Record<SequenceKey, boolean>;
+  defaultModality: SequenceKey;
+  defaultCrosshairMm: [number, number, number];
+  defaultCrosshairBySpace?: Record<string, [number, number, number]>;
+  coordinateSpaceLabel: string;
+  defaceBadge: string | null;
+  alignmentSummary: string;
+  pathologyNotes: string;
+  clinicalDetails: string[];
+  attribution: string;
+  spaces: CaseSpaceSpec[];
+  sequences: Partial<Record<SequenceKey, CaseSequenceSpec>>;
+  nativeMasks: NativeMaskSpec[];
+  landmarks: CaseLandmark[];
+}
+
+export interface DatasetAttribution {
+  dataset: string;
+  url: string;
+  license: string;
+}
+
+export interface CasesManifest {
+  version: string;
+  maxRealSubjects: number;
+  attributions: DatasetAttribution[];
+  islesCowLabels: AtlasLabel[];
+  cases: CaseEntry[];
+}
+
+export interface TopBrainLabelFile {
+  dataset: string;
+  source: string;
+  count: number;
+  labels: AtlasLabel[];
+}
+
+/* ---------- Viewer Runtime State ---------- */
+
+export interface NativeMaskRuntimeState {
+  visible: boolean;
+  opacity: number;
+}
+
+export interface NativeCaseState {
+  activeSequence: SequenceKey;
+  activePresetId: string;
+  calMin: number;
+  calMax: number;
+  baseVisible: boolean;
+  baseOpacity: number;
+  masks: Record<string, NativeMaskRuntimeState>;
+  convention: DisplayConvention;
+}
+
 export interface LayerState {
+  baseModality: BaseModality;
+  activePresetId?: string;
+  calMin?: number;
+  calMax?: number;
+  ctAvailable: boolean;
   baseVisible: boolean;
   baseOpacity: number;
   hoVisible: boolean;
@@ -51,10 +167,18 @@ export interface LayerState {
   arterialVisible: boolean;
   arterialOpacity: number;
   arterialLevel: ArterialLevel;
+  watershedVisible: boolean;
+  watershedOpacity: number;
   vascularVisible: boolean;
   vascularOpacity: number;
+  vascularThreshold: number;
   vascularAvailable: boolean;
+  vascularSourceLabel: string;
   vascularFilename: string;
+  ctaAvailable: boolean;
+  ctaVisible: boolean;
+  ctaOpacity: number;
+  ctaFilename: string;
   convention: DisplayConvention;
   // v3 placeholder hooks (not loaded unless files exist)
   deepNucleiAvailable?: boolean;
@@ -63,16 +187,32 @@ export interface LayerState {
   wmTractsFilename?: string;
 }
 
+export interface NativeMaskHit {
+  maskId: string;
+  maskName: string;
+  rawValue: number;
+  label: AtlasLabel | null;
+  swatchColor: [number, number, number];
+}
+
 export interface CrosshairSelection {
   mm: [number, number, number];
   vox: [number, number, number];
-  t1Intensity: number | null;
+  baseIntensity: number | null;
+  baseModality: BaseModality;
+  activeSequence: SequenceKey;
+  sequenceLabel: string;
+  sequenceUnit: string;
+  coordinateSpaceLabel: string;
+  isMniReference: boolean;
+  windowRange: [number, number];
   hoLabel: AtlasLabel | null;
   arterialMajorLabel: AtlasLabel | null;
   arterialSubLabel: AtlasLabel | null;
+  nativeMaskHits: NativeMaskHit[];
 }
 
-/* ---------- v2: Graph-Based Clot Dropper, CoW Variants & Perfusion ---------- */
+/* ---------- Graph-Based Clot Dropper & CoW Variants (MNI152 Mode) ---------- */
 
 export type VesselId =
   | 'L_ICA'
@@ -114,13 +254,9 @@ export interface CoWVariants {
   rightFetalPCA: boolean;
 }
 
-export type CollateralStatus = 'good' | 'moderate' | 'poor';
-
 export interface SimulationConfig {
   occludedVessel: VesselId | null;
   variants: CoWVariants;
-  collaterals: CollateralStatus;
-  perfusionMapMmHg: number;
 }
 
 export type VesselFlowStatus =
@@ -137,10 +273,8 @@ export interface SimulationResult {
   infarctedSubIds: Set<number>;
   atRiskSubIds: Set<number>;
   sparedByCollateralSubIds: Set<number>;
-  watershedZoneIds: Set<number>;
   infarctedLabels: string[];
   atRiskLabels: string[];
-  watershedLabels: string[];
   sparedNotes: string[];
   syndromeTitle: string;
   syndromeSummary: string;

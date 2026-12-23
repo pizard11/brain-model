@@ -4,7 +4,6 @@ import {
   VESSEL_SEGMENTS,
 } from '../data/arterialGraph';
 import type {
-  CollateralStatus,
   CoWVariants,
   DisplayConvention,
   SimulationConfig,
@@ -82,12 +81,6 @@ const STATUS_STYLE: Record<
   unperfused: { stroke: '#f43f5e', dash: '4 3', opacity: 0.95 },
   absent: { stroke: '#475569', dash: '2 4', opacity: 0.45 },
 };
-
-function mapStatusBadge(map: number): { text: string; cls: string } {
-  if (map < 70) return { text: 'Hypotensive', cls: 'slot' };
-  if (map < 80) return { text: 'Borderline', cls: 'slot' };
-  return { text: 'Normal', cls: 'ready' };
-}
 
 function buildDropdownOptions(selected: VesselId | null): string {
   const groups: Array<
@@ -234,7 +227,6 @@ export class ClotPanel {
   }
 
   private render(): void {
-    const mapBadge = mapStatusBadge(this.config.perfusionMapMmHg);
     const v = this.config.variants;
     const anyVariant =
       v.absentACom || v.absentLPCom || v.absentRPCom || v.leftFetalPCA || v.rightFetalPCA;
@@ -294,31 +286,8 @@ export class ClotPanel {
             <span>Right Fetal PCA</span>
           </label>
         </div>
-      </section>
-
-      <section class="layer-card">
-        <div class="layer-header">
-          <span class="card-title">Collaterals &amp; Perfusion</span>
-          <span class="layer-badge ${mapBadge.cls}">${mapBadge.text}</span>
-        </div>
-        <div class="segmented three" role="group" aria-label="Collateral status">
-          ${(['good', 'moderate', 'poor'] as CollateralStatus[])
-            .map(
-              (lvl) => `
-              <button type="button" class="btn-collat ${this.config.collaterals === lvl ? 'active' : ''}" data-collat="${lvl}">
-                ${lvl[0].toUpperCase() + lvl.slice(1)}
-              </button>
-            `
-            )
-            .join('')}
-        </div>
-        <div class="slider-row">
-          <label for="rng-map">MAP</label>
-          <input id="rng-map" type="range" min="50" max="110" step="5" value="${this.config.perfusionMapMmHg}" />
-          <span class="slider-val" id="val-map">${this.config.perfusionMapMmHg}</span>
-        </div>
         <p class="sim-disclaimer">
-          Educational schematic — simplified flow &amp; collateral model, not patient-specific hemodynamics.
+          Educational schematic — graph-based Circle of Willis connectivity only, not patient-specific hemodynamics.
         </p>
       </section>
     `;
@@ -370,22 +339,5 @@ export class ClotPanel {
     bindVar('#var-rpcom', 'absentRPCom');
     bindVar('#var-lfetal', 'leftFetalPCA');
     bindVar('#var-rfetal', 'rightFetalPCA');
-
-    this.container
-      .querySelectorAll<HTMLButtonElement>('.btn-collat')
-      .forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const lvl = btn.dataset.collat as CollateralStatus;
-          this.emit({ collaterals: lvl });
-        });
-      });
-
-    const mapInput = this.container.querySelector<HTMLInputElement>('#rng-map');
-    const mapVal = this.container.querySelector<HTMLElement>('#val-map');
-    mapInput?.addEventListener('input', (e) => {
-      const nextMap = Number((e.target as HTMLInputElement).value);
-      if (mapVal) mapVal.textContent = String(nextMap);
-      this.emit({ perfusionMapMmHg: nextMap });
-    });
   }
 }

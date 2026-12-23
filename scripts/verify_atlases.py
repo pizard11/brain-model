@@ -7,11 +7,23 @@ import numpy as np
 
 ATLAS_FILES = [
     "public/data/MNI152_T1_1mm_brain.nii.gz",
+    "public/data/MNI152_CT_182.nii.gz",
     "public/data/ArterialAtlas_level2_182.nii.gz",
     "public/data/ArterialAtlas_182.nii.gz",
     "public/data/HarvardOxford_maxprob_182.nii.gz",
     "public/data/BorderZone_182.nii.gz",
+    "public/data/vascular/MNI152_Vascular_MRA_182.nii.gz",
 ]
+
+EXPECTED_SHAPE = (182, 218, 182)
+EXPECTED_AFFINE = np.array(
+    [
+        [-1.0, 0.0, 0.0, 90.0],
+        [0.0, 1.0, 0.0, -126.0],
+        [0.0, 0.0, 1.0, -72.0],
+        [0.0, 0.0, 0.0, 1.0],
+    ]
+)
 
 with open("public/data/atlases.json", encoding="utf-8") as f:
     META = json.load(f)
@@ -48,8 +60,25 @@ for path in ATLAS_FILES:
     print(f"  qform_code={int(hdr['qform_code'])}, sform_code={int(hdr['sform_code'])}, axcodes={nib.aff2axcodes(img.affine)}")
     print(f"  affine={np.round(img.affine, 3).tolist()}")
 
-    if "MNI152" in path:
+    size_bytes = os.path.getsize(path)
+    assert size_bytes < 100 * 1024 * 1024, f"{path} exceeds 100 MB limit!"
+    assert img.shape == EXPECTED_SHAPE, f"{path} shape {img.shape} != {EXPECTED_SHAPE}"
+    assert np.allclose(img.affine, EXPECTED_AFFINE), f"{path} affine mismatch!"
+    assert nib.aff2axcodes(img.affine) == ("L", "A", "S"), f"{path} axcodes mismatch!"
+    assert int(hdr["qform_code"]) == 4 and int(hdr["sform_code"]) == 4, f"{path} qform/sform != 4!"
+
+    if "MNI152_T1" in path or "MNI152_CT" in path or "Vascular_MRA" in path:
         print(f"  min={float(np.min(data))}, max={float(np.max(data))}, nonzero={int((data > 0).sum())}")
+        if "MNI152_CT" in path and "public/data/MNI152_T1_1mm_brain.nii.gz" in loaded:
+            t1_mask = loaded["public/data/MNI152_T1_1mm_brain.nii.gz"][1] > 0
+            in_soft = float(np.mean((data[t1_mask] >= -10) & (data[t1_mask] <= 90)))
+            print(f"  CT inside T1 brain mask [-10,90] HU: {in_soft*100:.2f}%, air corner={float(np.median(data[:15,:15,:15])):.1f} HU")
+            assert in_soft > 0.90, "CT brain alignment check failed!"
+        if "Vascular_MRA" in path:
+            l_cnt = int((data[91:, :, :] >= 15).sum())
+            r_cnt = int((data[:90, :, :] >= 15).sum())
+            print(f"  Vascular >=15% L/R voxels: L={l_cnt:,}, R={r_cnt:,} (ratio={l_cnt / max(r_cnt, 1):.3f})")
+            assert l_cnt > 1000 and r_cnt > 1000, "Vascular L/R voxel count check failed!"
         continue
 
     unique, counts = np.unique(data, return_counts=True)

@@ -1,0 +1,623 @@
+{
+  "dataset": "TopBrain TB56 Whole-Brain Vessel Anatomy",
+  "source": "https://zenodo.org/records/25041249",
+  "count": 56,
+  "labels": [
+    {
+      "id": 1,
+      "code": "BA",
+      "name": "Basilar Artery (BA) [BA]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        255,
+        0,
+        182
+      ]
+    },
+    {
+      "id": 2,
+      "code": "R-P1P2",
+      "name": "Right Posterior Cerebral Artery (P1/P2) [R-P1P2]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        0,
+        159,
+        255
+      ]
+    },
+    {
+      "id": 3,
+      "code": "L-P1P2",
+      "name": "Left Posterior Cerebral Artery (P1/P2) [L-P1P2]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        154,
+        77,
+        66
+      ]
+    },
+    {
+      "id": 4,
+      "code": "R-ICA-C6-C7",
+      "name": "Right Internal Carotid Artery (C6\u2013C7 Ophthalmic/Communicating) [R-ICA-C6-C7]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        0,
+        255,
+        190
+      ]
+    },
+    {
+      "id": 5,
+      "code": "R-M1",
+      "name": "Right Middle Cerebral Artery (M1 Sphenoidal) [R-M1]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        120,
+        63,
+        193
+      ]
+    },
+    {
+      "id": 6,
+      "code": "L-ICA-C6-C7",
+      "name": "Left Internal Carotid Artery (C6\u2013C7 Ophthalmic/Communicating) [L-ICA-C6-C7]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        31,
+        150,
+        152
+      ]
+    },
+    {
+      "id": 7,
+      "code": "L-M1",
+      "name": "Left Middle Cerebral Artery (M1 Sphenoidal) [L-M1]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        255,
+        172,
+        253
+      ]
+    },
+    {
+      "id": 8,
+      "code": "R-Pcom",
+      "name": "Right Posterior Communicating Artery (PCom) [R-Pcom]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        177,
+        204,
+        113
+      ]
+    },
+    {
+      "id": 9,
+      "code": "L-Pcom",
+      "name": "Left Posterior Communicating Artery (PCom) [L-Pcom]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        241,
+        8,
+        92
+      ]
+    },
+    {
+      "id": 10,
+      "code": "Acom",
+      "name": "Anterior Communicating Artery (ACom) [Acom]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        254,
+        143,
+        66
+      ]
+    },
+    {
+      "id": 11,
+      "code": "R-A1A2",
+      "name": "Right Anterior Cerebral Artery (A1/A2) [R-A1A2]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        221,
+        0,
+        255
+      ]
+    },
+    {
+      "id": 12,
+      "code": "L-A1A2",
+      "name": "Left Anterior Cerebral Artery (A1/A2) [L-A1A2]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        167,
+        152,
+        92
+      ]
+    },
+    {
+      "id": 13,
+      "code": "R-A3",
+      "name": "Right Pericallosal ACA (A3) [R-A3]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        255,
+        0,
+        0
+      ]
+    },
+    {
+      "id": 14,
+      "code": "L-A3",
+      "name": "Left Pericallosal ACA (A3) [L-A3]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        255,
+        251,
+        0
+      ]
+    },
+    {
+      "id": 15,
+      "code": "3rd-A2",
+      "name": "Median / Triplicated ACA (3rd-A2) [3rd-A2]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        2,
+        173,
+        36
+      ]
+    },
+    {
+      "id": 16,
+      "code": "3rd-A3",
+      "name": "Median / Triplicated Distal ACA (3rd-A3) [3rd-A3]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "id": 17,
+      "code": "R-M2",
+      "name": "Right MCA Insular Branches (M2) [R-M2]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        255,
+        255,
+        0
+      ]
+    },
+    {
+      "id": 18,
+      "code": "R-M3",
+      "name": "Right MCA Opercular Branches (M3) [R-M3]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        0,
+        255,
+        255
+      ]
+    },
+    {
+      "id": 19,
+      "code": "L-M2",
+      "name": "Left MCA Insular Branches (M2) [L-M2]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        255,
+        0,
+        106
+      ]
+    },
+    {
+      "id": 20,
+      "code": "L-M3",
+      "name": "Left MCA Opercular Branches (M3) [L-M3]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        255,
+        239,
+        213
+      ]
+    },
+    {
+      "id": 21,
+      "code": "R-P3P4",
+      "name": "Right Distal PCA (P3/P4) [R-P3P4]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        0,
+        0,
+        205
+      ]
+    },
+    {
+      "id": 22,
+      "code": "L-P3P4",
+      "name": "Left Distal PCA (P3/P4) [L-P3P4]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        205,
+        133,
+        63
+      ]
+    },
+    {
+      "id": 23,
+      "code": "R-VA",
+      "name": "Right Vertebral Artery (VA) [R-VA]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        210,
+        180,
+        140
+      ]
+    },
+    {
+      "id": 24,
+      "code": "L-VA",
+      "name": "Left Vertebral Artery (VA) [L-VA]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        102,
+        205,
+        170
+      ]
+    },
+    {
+      "id": 25,
+      "code": "R-SCA",
+      "name": "Right Superior Cerebellar Artery (SCA) [R-SCA]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        170,
+        85,
+        255
+      ]
+    },
+    {
+      "id": 26,
+      "code": "L-SCA",
+      "name": "Left Superior Cerebellar Artery (SCA) [L-SCA]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        255,
+        226,
+        62
+      ]
+    },
+    {
+      "id": 27,
+      "code": "R-AICA",
+      "name": "Right Anterior Inferior Cerebellar Artery (AICA) [R-AICA]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        234,
+        255,
+        0
+      ]
+    },
+    {
+      "id": 28,
+      "code": "L-AICA",
+      "name": "Left Anterior Inferior Cerebellar Artery (AICA) [L-AICA]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        255,
+        228,
+        225
+      ]
+    },
+    {
+      "id": 29,
+      "code": "R-PICA",
+      "name": "Right Posterior Inferior Cerebellar Artery (PICA) [R-PICA]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        106,
+        90,
+        205
+      ]
+    },
+    {
+      "id": 30,
+      "code": "L-PICA",
+      "name": "Left Posterior Inferior Cerebellar Artery (PICA) [L-PICA]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        221,
+        160,
+        221
+      ]
+    },
+    {
+      "id": 31,
+      "code": "R-AChA",
+      "name": "Right Anterior Choroidal Artery (AChA) [R-AChA]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        233,
+        150,
+        122
+      ]
+    },
+    {
+      "id": 32,
+      "code": "L-AChA",
+      "name": "Left Anterior Choroidal Artery (AChA) [L-AChA]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        0,
+        255,
+        21
+      ]
+    },
+    {
+      "id": 33,
+      "code": "R-OA",
+      "name": "Right Ophthalmic Artery (OA) [R-OA]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        230,
+        161,
+        161
+      ]
+    },
+    {
+      "id": 34,
+      "code": "L-OA",
+      "name": "Left Ophthalmic Artery (OA) [L-OA]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        147,
+        112,
+        219
+      ]
+    },
+    {
+      "id": 35,
+      "code": "R-ICA-C1-C5",
+      "name": "Right Proximal/Cavernous ICA (C1\u2013C5) [R-ICA-C1-C5]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        218,
+        112,
+        214
+      ]
+    },
+    {
+      "id": 36,
+      "code": "L-ICA-C1-C5",
+      "name": "Left Proximal/Cavernous ICA (C1\u2013C5) [L-ICA-C1-C5]",
+      "group": "Intracranial Arteries (TA36)",
+      "color": [
+        75,
+        0,
+        130
+      ]
+    },
+    {
+      "id": 37,
+      "code": "VoG",
+      "name": "Vein of Galen (VoG) [VoG]",
+      "group": "Dural Sinuses & Deep Veins (CTA)",
+      "color": [
+        255,
+        182,
+        193
+      ]
+    },
+    {
+      "id": 38,
+      "code": "StS",
+      "name": "Straight Sinus (StS) [StS]",
+      "group": "Dural Sinuses & Deep Veins (CTA)",
+      "color": [
+        60,
+        179,
+        113
+      ]
+    },
+    {
+      "id": 39,
+      "code": "R-ICV",
+      "name": "Right Internal Cerebral Vein (ICV) [R-ICV]",
+      "group": "Dural Sinuses & Deep Veins (CTA)",
+      "color": [
+        52,
+        255,
+        52
+      ]
+    },
+    {
+      "id": 40,
+      "code": "L-ICV",
+      "name": "Left Internal Cerebral Vein (ICV) [L-ICV]",
+      "group": "Dural Sinuses & Deep Veins (CTA)",
+      "color": [
+        255,
+        255,
+        0
+      ]
+    },
+    {
+      "id": 41,
+      "code": "R-BVR",
+      "name": "Right Basal Vein of Rosenthal (BVR) [R-BVR]",
+      "group": "Dural Sinuses & Deep Veins (CTA)",
+      "color": [
+        218,
+        165,
+        32
+      ]
+    },
+    {
+      "id": 42,
+      "code": "L-BVR",
+      "name": "Left Basal Vein of Rosenthal (BVR) [L-BVR]",
+      "group": "Dural Sinuses & Deep Veins (CTA)",
+      "color": [
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "id": 43,
+      "code": "SSS",
+      "name": "Superior Sagittal Sinus (SSS) [SSS]",
+      "group": "Dural Sinuses & Deep Veins (CTA)",
+      "color": [
+        245,
+        222,
+        179
+      ]
+    },
+    {
+      "id": 44,
+      "code": "ConS",
+      "name": "Confluence of Sinuses / Torcular (ConS) [ConS]",
+      "group": "Dural Sinuses & Deep Veins (CTA)",
+      "color": [
+        184,
+        134,
+        11
+      ]
+    },
+    {
+      "id": 45,
+      "code": "R-TS",
+      "name": "Right Transverse Sinus (TS) [R-TS]",
+      "group": "Dural Sinuses & Deep Veins (CTA)",
+      "color": [
+        32,
+        178,
+        170
+      ]
+    },
+    {
+      "id": 46,
+      "code": "L-TS",
+      "name": "Left Transverse Sinus (TS) [L-TS]",
+      "group": "Dural Sinuses & Deep Veins (CTA)",
+      "color": [
+        255,
+        20,
+        147
+      ]
+    },
+    {
+      "id": 47,
+      "code": "R-SigS",
+      "name": "Right Sigmoid Sinus (SigS) [R-SigS]",
+      "group": "Dural Sinuses & Deep Veins (CTA)",
+      "color": [
+        25,
+        25,
+        112
+      ]
+    },
+    {
+      "id": 48,
+      "code": "L-SigS",
+      "name": "Left Sigmoid Sinus (SigS) [L-SigS]",
+      "group": "Dural Sinuses & Deep Veins (CTA)",
+      "color": [
+        112,
+        128,
+        144
+      ]
+    },
+    {
+      "id": 49,
+      "code": "R-ECA",
+      "name": "Right External Carotid Artery (ECA) [R-ECA]",
+      "group": "External Carotid Branches (MRA)",
+      "color": [
+        34,
+        139,
+        34
+      ]
+    },
+    {
+      "id": 50,
+      "code": "L-ECA",
+      "name": "Left External Carotid Artery (ECA) [L-ECA]",
+      "group": "External Carotid Branches (MRA)",
+      "color": [
+        135,
+        44,
+        112
+      ]
+    },
+    {
+      "id": 51,
+      "code": "R-STA",
+      "name": "Right Superficial Temporal Artery (STA) [R-STA]",
+      "group": "External Carotid Branches (MRA)",
+      "color": [
+        194,
+        102,
+        56
+      ]
+    },
+    {
+      "id": 52,
+      "code": "L-STA",
+      "name": "Left Superficial Temporal Artery (STA) [L-STA]",
+      "group": "External Carotid Branches (MRA)",
+      "color": [
+        255,
+        160,
+        122
+      ]
+    },
+    {
+      "id": 53,
+      "code": "R-MaxA",
+      "name": "Right Maxillary Artery (MaxA) [R-MaxA]",
+      "group": "External Carotid Branches (MRA)",
+      "color": [
+        144,
+        238,
+        144
+      ]
+    },
+    {
+      "id": 54,
+      "code": "L-MaxA",
+      "name": "Left Maxillary Artery (MaxA) [L-MaxA]",
+      "group": "External Carotid Branches (MRA)",
+      "color": [
+        173,
+        255,
+        47
+      ]
+    },
+    {
+      "id": 55,
+      "code": "R-MMA",
+      "name": "Right Middle Meningeal Artery (MMA) [R-MMA]",
+      "group": "External Carotid Branches (MRA)",
+      "color": [
+        65,
+        105,
+        225
+      ]
+    },
+    {
+      "id": 56,
+      "code": "L-MMA",
+      "name": "Left Middle Meningeal Artery (MMA) [L-MMA]",
+      "group": "External Carotid Branches (MRA)",
+      "color": [
+        255,
+        99,
+        71
+      ]
+    }
+  ]
+}

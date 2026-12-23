@@ -1,5 +1,6 @@
 import type {
   AtlasLabel,
+  CaseEntry,
   CrosshairSelection,
   PearlEntry,
   PearlsFile,
@@ -16,6 +17,13 @@ function escapeHtml(text: string): string {
 
 function rgbCss(color: [number, number, number]): string {
   return `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+}
+
+function formatIntensity(val: number | null, unit: string): string {
+  if (val === null || !Number.isFinite(val)) return '—';
+  if (unit === 'HU') return `${Math.round(val)} HU`;
+  if (unit.includes('mm²/s')) return `${val.toFixed(2)} ${unit}`;
+  return Math.abs(val) < 10 && val !== 0 ? val.toFixed(2) : String(Math.round(val));
 }
 
 function findMatchingPearl(
@@ -94,18 +102,6 @@ function renderSimulationCard(sim: SimulationResult): string {
       `
       : '';
 
-  const watershedHtml =
-    sim.watershedLabels.length > 0
-      ? `
-        <div>
-          <p class="pearl-section-label">Watershed / Border Zones (${sim.watershedLabels.length})</p>
-          <div class="chip-list">
-            ${sim.watershedLabels.map((l) => `<span class="chip watershed">${escapeHtml(l)}</span>`).join('')}
-          </div>
-        </div>
-      `
-      : '';
-
   const sparedHtml =
     sim.sparedNotes.length > 0
       ? `
@@ -130,13 +126,11 @@ function renderSimulationCard(sim: SimulationResult): string {
       `
       : '';
 
-  const kickerLabel = sim.occludedVessel ? 'Clot Dropper' : 'Perfusion Mode';
-
   return `
     <h2 class="panel-heading">Stroke / Flow Summary</h2>
     <div class="pearl-box sim-box">
       <div class="pearl-kicker">
-        <span class="tag tag-danger">${kickerLabel}</span>
+        <span class="tag tag-danger">Clot Dropper</span>
         <span class="tag review">Educational Schematic</span>
       </div>
       <h3 class="pearl-title">${escapeHtml(sim.syndromeTitle)}</h3>
@@ -144,7 +138,6 @@ function renderSimulationCard(sim: SimulationResult): string {
       ${warningHtml}
       ${infarctHtml}
       ${riskHtml}
-      ${watershedHtml}
       ${sparedHtml}
       ${deficitsHtml}
       <p class="layer-desc">${escapeHtml(sim.mechanismNote)}</p>
@@ -154,18 +147,126 @@ function renderSimulationCard(sim: SimulationResult): string {
 
 export class PearlCard {
   private container: HTMLElement;
-  private pearls: PearlsFile;
+  private pearls: PearlsFile | null;
+  private activeCase: CaseEntry | null = null;
 
-  constructor(container: HTMLElement, pearls: PearlsFile) {
+  constructor(container: HTMLElement, pearls: PearlsFile | null = null) {
     this.container = container;
     this.pearls = pearls;
-    this.render(null, null);
+  }
+
+  setContext(activeCase: CaseEntry, pearls: PearlsFile | null): void {
+    this.activeCase = activeCase;
+    this.pearls = pearls;
   }
 
   render(
     selection: CrosshairSelection | null,
     simulation: SimulationResult | null = null
   ): void {
+    if (this.activeCase && !this.activeCase.isMniReference) {
+      this.renderNativeCase(this.activeCase, selection);
+      return;
+    }
+    this.renderMniCase(selection, simulation);
+  }
+
+  private renderNativeCase(
+    caseEntry: CaseEntry,
+    selection: CrosshairSelection | null
+  ): void {
+    const defaceHtml = caseEntry.defaceBadge
+      ? `
+        <div class="deface-note-box">
+          <strong>3D FOV / De-identification Note:</strong>
+          ${escapeHtml(caseEntry.defaceBadge)}
+        </div>
+      `
+      : '';
+
+    const hitsHtml =
+      selection && selection.nativeMaskHits.length > 0
+        ? selection.nativeMaskHits
+            .map((hit) => {
+              const labelText = hit.label
+                ? `${hit.label.name}${hit.label.group ? ` · ${hit.label.group}` : ''}`
+                : hit.maskName;
+              return `
+                <div class="label-pill">
+                  <span class="swatch" style="background:${rgbCss(hit.swatchColor)}"></span>
+                  <span>${escapeHtml(labelText)}</span>
+                </div>
+              `;
+            })
+            .join('')
+        : '<span class="empty-hint">None / outside annotated mask</span>';
+
+    const coordBoxHtml = selection
+      ? `
+        <h2 class="panel-heading">Selected Coordinate</h2>
+        <div class="pearl-box">
+          <div class="readout-row">
+            <span class="readout-key">Space</span>
+            <span class="readout-val">${escapeHtml(selection.coordinateSpaceLabel)}</span>
+          </div>
+          <div class="readout-row">
+            <span class="readout-key">Coords (mm)</span>
+            <span class="readout-val mono">${selection.mm[0].toFixed(1)}, ${selection.mm[1].toFixed(1)}, ${selection.mm[2].toFixed(1)}</span>
+          </div>
+          <div class="readout-row">
+            <span class="readout-key">Voxel (ijk)</span>
+            <span class="readout-val mono">${selection.vox[0]}, ${selection.vox[1]}, ${selection.vox[2]}</span>
+          </div>
+          <div class="readout-row">
+            <span class="readout-key">${escapeHtml(selection.sequenceLabel)} Value</span>
+            <span class="readout-val mono">${escapeHtml(formatIntensity(selection.baseIntensity, selection.sequenceUnit))}</span>
+          </div>
+          <div class="readout-row">
+            <span class="readout-key">Mask Label</span>
+            <span class="readout-val mask-hit-stack">${hitsHtml}</span>
+          </div>
+        </div>
+      `
+      : '';
+
+    this.container.innerHTML = `
+      ${defaceHtml}
+      ${coordBoxHtml}
+
+      <h2 class="panel-heading">Case Summary &amp; Pathology</h2>
+      <div class="pearl-box">
+        <div class="pearl-kicker">
+          <span class="tag">${escapeHtml(caseEntry.dataset)}</span>
+          <span class="tag review">${escapeHtml(caseEntry.subjectCode)}</span>
+        </div>
+        <h3 class="pearl-title">${escapeHtml(caseEntry.title)}</h3>
+        <p class="pearl-body">${escapeHtml(caseEntry.pathologyNotes)}</p>
+        <div>
+          <p class="pearl-section-label">Verified Imaging &amp; Clinical Notes</p>
+          <ul class="pearl-list">
+            ${caseEntry.clinicalDetails.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
+          </ul>
+        </div>
+        <div>
+          <p class="pearl-section-label">Dataset Attribution &amp; License</p>
+          <p class="layer-desc">${escapeHtml(caseEntry.attribution)}</p>
+        </div>
+      </div>
+
+      <div class="disclaimer-box">
+        <strong>Educational Use Only · Zero PHI</strong><br />
+        De-identified public benchmark data for neuroanatomy and stroke imaging education only — not for clinical diagnosis.
+      </div>
+    `;
+  }
+
+  private renderMniCase(
+    selection: CrosshairSelection | null,
+    simulation: SimulationResult | null
+  ): void {
+    const disclaimer =
+      this.pearls?.disclaimer ??
+      'Educational correlation tool only. Not intended for clinical diagnosis or patient care.';
     const simHtml =
       simulation && simulation.isActive ? renderSimulationCard(simulation) : '';
 
@@ -182,7 +283,7 @@ export class PearlCard {
         </div>
         <div class="disclaimer-box">
           <strong>Educational Use Only · Zero PHI</strong><br />
-          ${escapeHtml(this.pearls.disclaimer)}
+          ${escapeHtml(disclaimer)}
         </div>
       `;
       return;
@@ -190,7 +291,7 @@ export class PearlCard {
 
     const [mx, my, mz] = selection.mm;
     const [vx, vy, vz] = selection.vox;
-    const pearl = findMatchingPearl(selection, this.pearls);
+    const pearl = this.pearls ? findMatchingPearl(selection, this.pearls) : null;
 
     const primaryTitle =
       pearl?.title ??
@@ -222,7 +323,7 @@ export class PearlCard {
             <p class="pearl-body">${escapeHtml(pearl.clinicalCorrelate)}</p>
           </div>
           <p class="layer-desc">
-            Editable in <code>/public/data/pearls.json</code> · ${escapeHtml(this.pearls.note)}
+            Editable in <code>/public/data/pearls.json</code> · ${escapeHtml(this.pearls?.note ?? '')}
           </p>
         </div>
       `
@@ -249,6 +350,12 @@ export class PearlCard {
           <span class="readout-val mono">${vx}, ${vy}, ${vz}</span>
         </div>
         <div class="readout-row">
+          <span class="readout-key">${selection.baseModality === 'mri' ? 'T1 Signal' : 'CT Value'}</span>
+          <span class="readout-val mono">${escapeHtml(
+            formatIntensity(selection.baseIntensity, selection.sequenceUnit)
+          )}</span>
+        </div>
+        <div class="readout-row">
           <span class="readout-key">Structure</span>
           <span class="readout-val">${renderLabelPill(selection.hoLabel)}</span>
         </div>
@@ -267,7 +374,7 @@ export class PearlCard {
 
       <div class="disclaimer-box">
         <strong>Educational Use Only · Zero PHI</strong><br />
-        ${escapeHtml(this.pearls.disclaimer)}
+        ${escapeHtml(disclaimer)}
       </div>
     `;
   }

@@ -22,3 +22,10 @@ Thumbs.db
 !.vscode/extensions.json
 *.log
 *.tmp*
+
+# Multi-subject raw NIfTI volumes & per-subject cache folders (keep cases.json & label maps tracked)
+public/data/cases/*/
+public/data/cases/**/*.nii
+public/data/cases/**/*.nii.gz
+public/data/cases/**/*.zip
+public/data/cases/**/*.7z

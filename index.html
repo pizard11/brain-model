@@ -3,53 +3,88 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NeuroAtlas Correlate Viewer — MNI152 v1</title>
+    <title>NeuroAtlas Multi-Subject Correlate Viewer</title>
   </head>
   <body>
     <div id="app">
-      <header class="topbar">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true"></div>
-          <div>
-            <h1>NeuroAtlas Correlate Viewer</h1>
-            <span class="subtitle">MNI152 1 mm (182×218×182) · Educational MVP · Zero PHI</span>
-          </div>
-        </div>
-        <div class="topbar-controls">
-          <div class="coord-readout" id="coord-readout" title="Current MNI152 crosshair coordinates">
-            <span class="coord-label">MNI</span>
-            <span id="coord-x">0.0</span>,
-            <span id="coord-y">0.0</span>,
-            <span id="coord-z">0.0</span>
-            <span class="coord-unit">mm</span>
-          </div>
-          <button id="btn-convention" class="btn-chip" title="Toggle radiological (L on right) vs. neurological (L on left) display">
-            Radiological (L↔R)
-          </button>
-          <button id="btn-reset" class="btn-chip" title="Reset crosshair and view (R)">
-            Reset View
-          </button>
-        </div>
-      </header>
+      <!-- Landing Index View: Multi-Subject Case Picker -->
+      <div id="case-picker-view" class="picker-view"></div>
 
-      <div class="workspace">
-        <aside class="sidebar" id="layer-panel" aria-label="Layers and controls"></aside>
-
-        <main class="viewer-shell">
-          <div class="canvas-wrap">
-            <canvas id="gl-canvas"></canvas>
-            <div class="loading-overlay" id="loading-overlay">
-              <div class="spinner"></div>
-              <div class="loading-text" id="loading-text">Loading MNI152 template &amp; atlases…</div>
+      <!-- Synchronized 3D + 2D Neuroimaging Viewer -->
+      <div id="viewer-view" class="viewer-view hidden">
+        <header class="topbar">
+          <div class="brand">
+            <button
+              type="button"
+              id="btn-back-cases"
+              class="btn-back"
+              title="Return to Subject Case Picker"
+            >
+              ← Back to Cases
+            </button>
+            <div class="brand-mark" aria-hidden="true"></div>
+            <div class="brand-titles">
+              <h1 id="viewer-title">NeuroAtlas Correlate Viewer</h1>
+              <span class="subtitle" id="viewer-subtitle">
+                MNI152 1 mm (182×218×182) · Educational Viewer · Zero PHI
+              </span>
             </div>
           </div>
-          <footer class="status-bar">
-            <span id="status-hover">Click or drag in any view to snap crosshair across 3D, axial, coronal, and sagittal panes.</span>
-            <span class="status-edu">Education only · Not for clinical diagnosis</span>
-          </footer>
-        </main>
+          <div class="topbar-controls">
+            <div class="coord-readout" id="coord-readout" title="Current crosshair coordinates">
+              <span class="coord-label" id="coord-space-label">MNI</span>
+              <span id="coord-x">0.0</span>,
+              <span id="coord-y">0.0</span>,
+              <span id="coord-z">0.0</span>
+              <span class="coord-unit">mm</span>
+            </div>
+            <div
+              class="coord-readout wl-pill"
+              id="topbar-wl-badge"
+              title="Active Window / Level (Right-click + drag any 2D slice to adjust live)"
+            >
+              <span class="coord-label">W/L</span>
+              <span id="topbar-wl-text">—</span>
+            </div>
+            <button
+              id="btn-convention"
+              class="btn-chip"
+              title="Toggle radiological (L on right) vs. neurological (L on left) display"
+            >
+              Radiological (L on R)
+            </button>
+            <button id="btn-reset" class="btn-chip" title="Reset crosshair and view (R)">
+              Reset View
+            </button>
+          </div>
+        </header>
 
-        <aside class="inspector" id="pearl-card" aria-label="Anatomical pearl card"></aside>
+        <div class="workspace">
+          <aside class="sidebar" id="layer-panel" aria-label="Layers and controls"></aside>
+
+          <main class="viewer-shell">
+            <div class="canvas-wrap">
+              <canvas id="gl-canvas"></canvas>
+              <div id="canvas-deface-badge" class="canvas-deface-badge hidden" role="note"></div>
+              <div id="canvas-wl-hud" class="canvas-wl-hud hidden" aria-live="polite"></div>
+              <div class="loading-overlay" id="loading-overlay">
+                <div class="spinner"></div>
+                <div class="loading-text" id="loading-text">Loading subject volumes…</div>
+              </div>
+            </div>
+            <footer class="status-bar">
+              <span id="status-hover">
+                Left-click/drag to snap crosshair · Right-click/drag 2D slice for live Window/Level.
+              </span>
+              <span class="status-attr">
+                TopBrain/TopCoW (non-commercial w/ attribution) · ISLES'24 (CC BY-NC-SA 4.0) ·
+                <span class="status-edu">Education only · Zero PHI</span>
+              </span>
+            </footer>
+          </main>
+
+          <aside class="inspector" id="pearl-card" aria-label="Anatomical and clinical inspector"></aside>
+        </div>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
