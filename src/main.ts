@@ -97,6 +97,8 @@ const DIRECT_BRAIN_ACTION_TYPES = new Set([
   'setWindowLevel',
   'setClot',
   'setBrainClot',
+  'setBrainCase',
+  'setCase',
 ]);
 
 function resolveVesselId(raw: unknown): VesselId | null | undefined {
@@ -329,6 +331,11 @@ async function bootstrap(): Promise<void> {
   const btnToggleRight = document.getElementById('btn-toggle-right');
   const btnConvention = document.getElementById('btn-convention');
   const btnReset = document.getElementById('btn-reset');
+  const sliceViewButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(
+      '#slice-view-toggle [data-slice-layout]'
+    )
+  );
 
   if (!pickerView || !viewerView || !canvas || !sidebarEl || !pearlEl) {
     throw new Error('Required DOM containers are missing from index.html');
@@ -430,10 +437,26 @@ async function bootstrap(): Promise<void> {
     return activeCase.sequences[activeNativeState.activeSequence]?.presets ?? [];
   };
 
+  const getActiveCaseFindings = (): string[] => {
+    if (!activeCase || !activeCase.landmarks?.length) return [];
+    const activeSpaceId = activeCase.isMniReference
+      ? 'mni152'
+      : activeNativeState
+        ? (activeCase.sequences[activeNativeState.activeSequence]?.spaceId ?? '')
+        : '';
+    return activeCase.landmarks
+      .filter((lm) => !lm.spaceId || lm.spaceId === activeSpaceId)
+      .map((lm) => lm.label);
+  };
+
   const buildBrainStatePayload = () => {
     const coordSpace: CoordSpace = activeCase?.isMniReference ? 'mni152' : 'native';
     const availableOpts = buildAvailableModalities(activeCase, activeMniState);
     const availableModalities = availableOpts.map(({ id, label }) => ({ id, label }));
+    const availableCases = manifest.cases
+      .filter((c) => readiness[c.id] !== false)
+      .map((c) => ({ id: c.id, label: c.title }));
+    const availableFindings = getActiveCaseFindings();
 
     let modality: string | null = null;
     if (activeCase?.isMniReference) {
@@ -518,6 +541,8 @@ async function bootstrap(): Promise<void> {
       type: 'brainState' as const,
       caseId: activeCase?.id ?? null,
       caseLabel: activeCase?.title ?? null,
+      availableCases,
+      availableFindings,
       coordSpace,
       modality,
       availableModalities,
@@ -608,6 +633,7 @@ async function bootstrap(): Promise<void> {
       timePhase?: unknown;
       action?: {
         type?: unknown;
+        caseId?: unknown;
         vessel?: unknown;
         segment?: unknown;
         clot?: unknown;
@@ -658,6 +684,7 @@ async function bootstrap(): Promise<void> {
 
     const handleBrainCommand = async (action: {
       type?: unknown;
+      caseId?: unknown;
       vessel?: unknown;
       segment?: unknown;
       clot?: unknown;
@@ -704,6 +731,62 @@ async function bootstrap(): Promise<void> {
       console.debug('[brain-model] incoming brainCommand:', action);
 
       if (actionType === 'requestBrainState' || actionType === 'getBrainState') {
+        broadcastBrainState();
+        return;
+      }
+
+      if (actionType === 'setBrainCase' || actionType === 'setCase') {
+        const resultAction = 'setBrainCase';
+        const rawCaseId = action.caseId ?? action.id ?? action.value;
+        if (typeof rawCaseId !== 'string' || !rawCaseId.trim()) {
+          lastActionResult = {
+            ok: false,
+            action: resultAction,
+            reason: 'Missing caseId',
+          };
+          broadcastBrainState();
+          return;
+        }
+        const trimmed = rawCaseId.trim();
+        const trimmedLower = trimmed.toLowerCase();
+        const match = manifest.cases.find(
+          (c) => c.id === trimmed || c.id.toLowerCase() === trimmedLower
+        );
+        if (!match) {
+          const validIds = manifest.cases
+            .filter((c) => readiness[c.id] !== false)
+            .map((c) => c.id)
+            .join(', ');
+          lastActionResult = {
+            ok: false,
+            action: resultAction,
+            reason: `Case "${trimmed}" not found (available: ${validIds || 'none'})`,
+          };
+          broadcastBrainState();
+          return;
+        }
+        if (readiness[match.id] === false) {
+          lastActionResult = {
+            ok: false,
+            action: resultAction,
+            reason: `Case "${match.id}" is not locally available`,
+          };
+          broadcastBrainState();
+          return;
+        }
+        if (activeCase?.id === match.id) {
+          lastActionResult = { ok: true, action: resultAction };
+          broadcastBrainState();
+          return;
+        }
+        const res = await openCase(match);
+        lastActionResult = res.ok
+          ? { ok: true, action: resultAction }
+          : {
+              ok: false,
+              action: resultAction,
+              reason: res.error ?? `Failed to load case "${match.id}"`,
+            };
         broadcastBrainState();
         return;
       }
@@ -1214,7 +1297,7 @@ async function bootstrap(): Promise<void> {
             action.value
         );
         if (resolvedLayout) {
-          controller.setSliceLayout(resolvedLayout);
+          applySliceLayout(resolvedLayout, false);
           viewUpdated = true;
         }
         if (
@@ -1384,6 +1467,34 @@ async function bootstrap(): Promise<void> {
     handleWlDragState
   );
 
+  const syncSliceViewButtons = (
+    layout: BrainSliceLayout = controller.getSliceLayout()
+  ) => {
+    for (const btn of sliceViewButtons) {
+      const isActive = btn.dataset.sliceLayout === layout;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    }
+  };
+
+  const applySliceLayout = (layout: BrainSliceLayout, broadcast = true) => {
+    controller.setSliceLayout(layout);
+    syncSliceViewButtons(layout);
+    if (broadcast) {
+      broadcastBrainState();
+    }
+  };
+
+  syncSliceViewButtons();
+  for (const btn of sliceViewButtons) {
+    btn.addEventListener('click', () => {
+      const layout = resolveSliceLayout(btn.dataset.sliceLayout);
+      if (layout) {
+        applySliceLayout(layout, true);
+      }
+    });
+  }
+
   /**
    * Single verified crosshair snap entry point shared by sidebar
    * "Snap to Target / Finding" buttons and AI `setBrainCrosshair` / `focusTarget`.
@@ -1432,7 +1543,9 @@ async function bootstrap(): Promise<void> {
     });
   });
 
-  const openCase = async (caseEntry: CaseEntry): Promise<void> => {
+  const openCase = async (
+    caseEntry: CaseEntry
+  ): Promise<{ ok: boolean; error?: string }> => {
     activeCase = caseEntry;
     lastSelection = null;
     activeLayerPanel = null;
@@ -1479,12 +1592,14 @@ async function bootstrap(): Promise<void> {
         await mountNativeCase(caseEntry);
       }
       setLoading(false);
+      return { ok: true };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.error('Failed to open case:', err);
       if (loadingText) {
         loadingText.innerHTML = `<div class="error-banner">Failed to load ${caseEntry.title}: ${message}</div>`;
       }
+      return { ok: false, error: message };
     }
   };
 

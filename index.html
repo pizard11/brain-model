@@ -64,6 +64,58 @@
               <span class="coord-label">W/L</span>
               <span id="topbar-wl-text">—</span>
             </div>
+            <div
+              id="slice-view-toggle"
+              class="slice-toggle-strip"
+              role="group"
+              aria-label="Slice view layout"
+            >
+              <button
+                type="button"
+                class="slice-toggle-btn active"
+                data-slice-layout="multiplanar"
+                aria-pressed="true"
+                title="Multiplanar 2D + 3D grid"
+              >
+                Multi
+              </button>
+              <button
+                type="button"
+                class="slice-toggle-btn"
+                data-slice-layout="axial"
+                aria-pressed="false"
+                title="Axial view"
+              >
+                Ax
+              </button>
+              <button
+                type="button"
+                class="slice-toggle-btn"
+                data-slice-layout="coronal"
+                aria-pressed="false"
+                title="Coronal view"
+              >
+                Cor
+              </button>
+              <button
+                type="button"
+                class="slice-toggle-btn"
+                data-slice-layout="sagittal"
+                aria-pressed="false"
+                title="Sagittal view"
+              >
+                Sag
+              </button>
+              <button
+                type="button"
+                class="slice-toggle-btn"
+                data-slice-layout="render"
+                aria-pressed="false"
+                title="3D Render view"
+              >
+                3D
+              </button>
+            </div>
             <button
               id="btn-convention"
               class="btn-chip"

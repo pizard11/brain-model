@@ -1246,6 +1246,42 @@ body,
   white-space: nowrap;
 }
 
+.slice-toggle-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.slice-toggle-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 7px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+
+.slice-toggle-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.slice-toggle-btn.active {
+  background: var(--accent-soft);
+  color: #bae6fd;
+}
+
 .status-attr {
   color: var(--text-muted);
   font-size: 10.5px;
