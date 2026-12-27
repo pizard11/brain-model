@@ -147,10 +147,10 @@ body,
 
 /* Main workspace */
 .workspace {
-  display: grid;
-  grid-template-columns: 272px minmax(0, 1fr) 308px;
+  display: flex;
   flex: 1;
   min-height: 0;
+  min-width: 0;
 }
 
 .sidebar,
@@ -161,14 +161,25 @@ body,
   display: flex;
   flex-direction: column;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .sidebar {
+  width: 272px;
   border-right: 1px solid var(--border);
 }
 
 .inspector {
+  width: 308px;
   border-left: 1px solid var(--border);
+}
+
+.workspace.left-collapsed .sidebar {
+  display: none;
+}
+
+.workspace.right-collapsed .inspector {
+  display: none;
 }
 
 .panel-heading {
@@ -397,6 +408,7 @@ body,
 .viewer-shell {
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-width: 0;
   min-height: 0;
   background: #000;
@@ -604,9 +616,59 @@ body,
 }
 
 @media (max-width: 1180px) {
-  .workspace {
-    grid-template-columns: 248px minmax(0, 1fr) 272px;
+  .sidebar {
+    width: 252px;
   }
+  .inspector {
+    width: 272px;
+  }
+}
+
+@media (max-width: 1050px) {
+  .topbar {
+    height: auto;
+    min-height: 46px;
+    padding: 6px 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .brand .subtitle,
+  .wl-pill {
+    display: none;
+  }
+  .sidebar {
+    width: 240px;
+    padding: 10px;
+    gap: 10px;
+  }
+  .inspector {
+    width: 256px;
+    padding: 10px;
+    gap: 10px;
+  }
+  .layer-card {
+    padding: 8px 9px;
+    gap: 6px;
+  }
+}
+
+.is-embedded .topbar {
+  height: auto;
+  min-height: 44px;
+  padding: 5px 10px;
+  gap: 8px;
+}
+
+.is-embedded .brand .subtitle,
+.is-embedded .wl-pill,
+.is-embedded .status-attr {
+  display: none;
+}
+
+.is-embedded .sidebar {
+  width: 240px;
+  padding: 10px;
+  gap: 10px;
 }
 
 /* ---------- v2: Sidebar Tabs, Clot Dropper SVG & Syndrome Card ---------- */
@@ -1388,4 +1450,20 @@ body,
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.neuroboi-bridge-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.btn-link-pill {
+  flex: 0 0 auto;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }

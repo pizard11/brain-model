@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NeuroAtlas ↔ Neuro Boi Split Workbench</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0f16; color: #e6edf6; font-family: "Segoe UI", system-ui, sans-serif; font-size: 12.5px; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 42px; padding: 0 14px; background: #111824; border-bottom: 1px solid #233042; }
+      .title { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+      .pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(56,189,248,0.14); color: #7dd3fc; }
+      .controls { display: flex; align-items: center; gap: 10px; }
+      .seg { display: inline-flex; background: #0d141e; border: 1px solid #233042; border-radius: 6px; padding: 2px; gap: 2px; }
+      .seg button { appearance: none; border: 0; border-radius: 4px; background: transparent; color: #9cb0c9; font-size: 11.5px; font-weight: 600; padding: 4px 10px; cursor: pointer; }
+      .seg button.active { background: rgba(56,189,248,0.18); color: #bae6fd; }
+      .status { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: #9cb0c9; }
+      .panes { display: grid; grid-template-columns: 1fr 1fr; height: calc(100vh - 42px); background: #233042; gap: 2px; }
+      iframe { width: 100%; height: 100%; border: 0; background: #0a0f16; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="title">NeuroAtlas ↔ Neuro Boi <span class="pill">Live Split Workbench</span></div>
+      <div class="controls">
+        <span class="status" id="sync-status">Ready · drop a clot on the left</span>
+        <div class="seg" role="group" aria-label="Clinical time phase">
+          <button type="button" id="btn-acute">Acute (Shock)</button>
+          <button type="button" id="btn-chronic" class="active">Chronic</button>
+        </div>
+      </div>
+    </header>
+    <div class="panes">
+      <iframe id="pane-brain" src="/?case=mni152-reference&amp;tab=clot&amp;embed=1" title="NeuroAtlas Brain Model"></iframe>
+      <iframe id="pane-boi" src="http://localhost:5173/" title="Neuro Boi 3D Patient"></iframe>
+    </div>
+    <script>
+      const BOI_ORIGIN = 'http://localhost:5173';
+      const brainFrame = document.getElementById('pane-brain');
+      const boiFrame = document.getElementById('pane-boi');
+      const statusEl = document.getElementById('sync-status');
+      const btnAcute = document.getElementById('btn-acute');
+      const btnChronic = document.getElementById('btn-chronic');
+      let phase = 'chronic';
+      let lastSyncMsg = null;
+      let lastBrainStateMsg = null;
+
+      function setPhase(next) {
+        phase = next;
+        btnAcute.classList.toggle('active', phase === 'acute');
+        btnChronic.classList.toggle('active', phase === 'chronic');
+        brainFrame.contentWindow?.postMessage({ source: 'workbench', version: 1, type: 'setTimePhase', timePhase: phase }, window.location.origin);
+      }
+
+      btnAcute.addEventListener('click', () => setPhase('acute'));
+      btnChronic.addEventListener('click', () => setPhase('chronic'));
+
+      function isLocalDevOrigin(origin) {
+        try {
+          const u = new URL(origin);
+          return (
+            (u.protocol === 'http:' || u.protocol === 'https:') &&
+            (u.hostname === 'localhost' || u.hostname === '127.0.0.1')
+          );
+        } catch {
+          return false;
+        }
+      }
+
+      window.addEventListener('message', (e) => {
+        const d = e.data;
+        if (!d || typeof d !== 'object') return;
+
+        if (d.source === 'neuro-boi' && d.version === 1 && d.type === 'brainCommand') {
+          if (!isLocalDevOrigin(e.origin)) return;
+          brainFrame.contentWindow?.postMessage(d, window.location.origin);
+          return;
+        }
+
+        if (e.origin !== window.location.origin) return;
+        if (d.source !== 'brain-model' || d.version !== 1) return;
+
+        if (d.type === 'brainState') {
+          lastBrainStateMsg = d;
+          boiFrame.contentWindow?.postMessage(d, BOI_ORIGIN);
+          return;
+        }
+
+        if (d.type !== 'setLesions') return;
+        lastSyncMsg = { source: 'brain-model', version: 1, type: 'setLesions', stateHash: d.stateHash, targetPane: 'A' };
+        boiFrame.contentWindow?.postMessage(lastSyncMsg, BOI_ORIGIN);
+        if (d.meta?.timePhase && d.meta.timePhase !== phase) {
+          phase = d.meta.timePhase;
+          btnAcute.classList.toggle('active', phase === 'acute');
+          btnChronic.classList.toggle('active', phase === 'chronic');
+        }
+        statusEl.textContent = d.meta?.vessel ? `Synced ${d.meta.vessel} (${phase})` : `Synced normal (${phase})`;
+      });
+
+      boiFrame.addEventListener('load', () => {
+        if (lastSyncMsg) boiFrame.contentWindow?.postMessage(lastSyncMsg, BOI_ORIGIN);
+        if (lastBrainStateMsg) boiFrame.contentWindow?.postMessage(lastBrainStateMsg, BOI_ORIGIN);
+      });
+    </script>
+  </body>
+</html>

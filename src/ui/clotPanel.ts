@@ -11,8 +11,14 @@ import type {
   VesselFlowStatus,
   VesselId,
 } from '../types';
+import type { NeuroBoiTimePhase } from '../utils/simulationToNeuroBoi';
 
 export type SimulationChangeHandler = (config: SimulationConfig) => void;
+
+export interface NeuroBoiBridgeCallbacks {
+  onExamine: () => void;
+  onTimePhaseChange: (phase: NeuroBoiTimePhase) => void;
+}
 
 interface SvgSegmentSpec {
   id: VesselId;
@@ -108,13 +114,17 @@ export class ClotPanel {
   private result: SimulationResult;
   private convention: DisplayConvention;
   private onChange: SimulationChangeHandler;
+  private timePhase: NeuroBoiTimePhase;
+  private bridge?: NeuroBoiBridgeCallbacks;
 
   constructor(
     container: HTMLElement,
     initialConfig: SimulationConfig,
     initialResult: SimulationResult,
     convention: DisplayConvention,
-    onChange: SimulationChangeHandler
+    onChange: SimulationChangeHandler,
+    timePhase: NeuroBoiTimePhase = 'chronic',
+    bridge?: NeuroBoiBridgeCallbacks
   ) {
     this.container = container;
     this.config = {
@@ -124,13 +134,16 @@ export class ClotPanel {
     this.result = initialResult;
     this.convention = convention;
     this.onChange = onChange;
+    this.timePhase = timePhase;
+    this.bridge = bridge;
     this.render();
   }
 
   updateResult(
     config: SimulationConfig,
     result: SimulationResult,
-    convention: DisplayConvention
+    convention: DisplayConvention,
+    timePhase?: NeuroBoiTimePhase
   ): void {
     this.config = {
       ...config,
@@ -138,6 +151,7 @@ export class ClotPanel {
     };
     this.result = result;
     this.convention = convention;
+    if (timePhase) this.timePhase = timePhase;
     this.render();
   }
 
@@ -230,6 +244,9 @@ export class ClotPanel {
     const v = this.config.variants;
     const anyVariant =
       v.absentACom || v.absentLPCom || v.absentRPCom || v.leftFetalPCA || v.rightFetalPCA;
+    const isEmbedded =
+      new URL(window.location.href).searchParams.get('embed') === '1' ||
+      window.parent !== window;
 
     this.container.innerHTML = `
       <section class="layer-card">
@@ -253,6 +270,28 @@ export class ClotPanel {
         <select id="sel-vessel" class="select-input">
           ${buildDropdownOptions(this.config.occludedVessel)}
         </select>
+        ${
+          this.bridge && !isEmbedded
+            ? `
+              <div class="neuroboi-bridge-box">
+                <div class="segmented" role="group" aria-label="Neuro Boi clinical time phase">
+                  <button type="button" id="btn-phase-acute" class="${this.timePhase === 'acute' ? 'active' : ''}">
+                    Acute (Shock)
+                  </button>
+                  <button type="button" id="btn-phase-chronic" class="${this.timePhase === 'chronic' ? 'active' : ''}">
+                    Chronic
+                  </button>
+                </div>
+                <div class="layer-actions">
+                  <button type="button" id="btn-examine-neuroboi" class="btn-pill active">
+                    Examine in Neuro Boi ↗
+                  </button>
+                  <a href="/workbench.html" class="btn-pill btn-link-pill" title="Open side-by-side split-screen workbench">Workbench ⧉</a>
+                </div>
+              </div>
+            `
+            : ''
+        }
       </section>
 
       <section class="layer-card">
@@ -320,6 +359,28 @@ export class ClotPanel {
     this.container
       .querySelector<HTMLButtonElement>('#btn-clear-clot')
       ?.addEventListener('click', () => this.emit({ occludedVessel: null }));
+
+    this.container
+      .querySelector<HTMLButtonElement>('#btn-examine-neuroboi')
+      ?.addEventListener('click', () => this.bridge?.onExamine());
+
+    this.container
+      .querySelector<HTMLButtonElement>('#btn-phase-acute')
+      ?.addEventListener('click', () => {
+        if (this.timePhase !== 'acute') {
+          this.timePhase = 'acute';
+          this.bridge?.onTimePhaseChange('acute');
+        }
+      });
+
+    this.container
+      .querySelector<HTMLButtonElement>('#btn-phase-chronic')
+      ?.addEventListener('click', () => {
+        if (this.timePhase !== 'chronic') {
+          this.timePhase = 'chronic';
+          this.bridge?.onTimePhaseChange('chronic');
+        }
+      });
 
     this.container
       .querySelector<HTMLButtonElement>('#btn-reset-variants')

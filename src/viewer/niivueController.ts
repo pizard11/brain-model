@@ -8,6 +8,7 @@ import {
   SLICE_TYPE,
 } from '@niivue/niivue';
 import { DATA_PATHS } from '../data/loader';
+import { atlasLookup } from '../utils/atlasLookup';
 import type {
   AtlasLabel,
   AtlasMetadata,
@@ -32,6 +33,12 @@ import {
 
 export type LocationCallback = (selection: CrosshairSelection) => void;
 export type WindowChangeCallback = (calMin: number, calMax: number) => void;
+export type BrainSliceLayout =
+  | 'axial'
+  | 'coronal'
+  | 'sagittal'
+  | 'multiplanar'
+  | 'render';
 
 const DEFAULT_MNI_CROSSHAIR_MM: [number, number, number] = [-38, -12, 16]; // Left MCA
 
@@ -75,6 +82,7 @@ export class NiiVueController {
   private activeCase: CaseEntry | null = null;
   private isMniMode = false;
   private currentCrosshairMm: [number, number, number] = [...DEFAULT_MNI_CROSSHAIR_MM];
+  private currentSliceLayout: BrainSliceLayout = 'multiplanar';
 
   // MNI152 mode state
   private rawSubData: Uint8Array | null = null;
@@ -173,7 +181,7 @@ export class NiiVueController {
       return;
     }
     await this.nv.attachToCanvas(canvas);
-    this.nv.setSliceType(SLICE_TYPE.MULTIPLANAR);
+    this.nv.setSliceType(this.sliceLayoutToEnum(this.currentSliceLayout));
     this.nv.opts.dragMode = DRAG_MODE.none;
 
     // Register custom continuous colormaps once
@@ -202,6 +210,7 @@ export class NiiVueController {
     this.ctVol = null;
     this.idxVascular = null;
     this.idxCTA = null;
+    atlasLookup.clear();
     this.nativeBaseCache.clear();
     this.nativeMaskCache.clear();
     this.activeNativeMaskSlots = [];
@@ -314,6 +323,24 @@ export class NiiVueController {
     this.nv.volumes[this.idxHO].setColormapLabel(this.hoBaseLut);
     this.nv.volumes[this.idxArtMajor].setColormapLabel(this.artMajorBaseLut);
     this.nv.volumes[this.idxArtSub].setColormapLabel(this.artSubBaseLut);
+
+    // Dynamically compute interior MNI mm centroids for all loaded atlas labels
+    atlasLookup.clear();
+    atlasLookup.indexVolume(
+      'harvard_oxford',
+      this.nv.volumes[this.idxHO],
+      this.meta.harvardOxford
+    );
+    atlasLookup.indexVolume(
+      'arterial_major',
+      this.nv.volumes[this.idxArtMajor],
+      this.meta.arterialMajor
+    );
+    atlasLookup.indexVolume(
+      'arterial_sub',
+      this.nv.volumes[this.idxArtSub],
+      this.meta.arterialSub
+    );
 
     const subImg = this.nv.volumes[this.idxArtSub].img;
     if (subImg) this.rawSubData = new Uint8Array(subImg);
@@ -637,6 +664,40 @@ export class NiiVueController {
     }
   }
 
+  private sliceLayoutToEnum(layout: BrainSliceLayout): number {
+    const layoutMap: Record<BrainSliceLayout, number> = {
+      axial: SLICE_TYPE.AXIAL,
+      coronal: SLICE_TYPE.CORONAL,
+      sagittal: SLICE_TYPE.SAGITTAL,
+      multiplanar: SLICE_TYPE.MULTIPLANAR,
+      render: SLICE_TYPE.RENDER,
+    };
+    return layoutMap[layout];
+  }
+
+  setSliceLayout(layout: BrainSliceLayout): void {
+    this.currentSliceLayout = layout;
+    if (!this.attached) return;
+    this.nv.setSliceType(this.sliceLayoutToEnum(layout));
+    this.nv.drawScene();
+  }
+
+  getSliceLayout(): BrainSliceLayout {
+    return this.currentSliceLayout;
+  }
+
+  getCurrentCrosshairMm(): [number, number, number] {
+    return [...this.currentCrosshairMm];
+  }
+
+  resize(): void {
+    if (!this.attached) return;
+    this.nv.resizeListener();
+    requestAnimationFrame(() => {
+      if (this.attached) this.nv.resizeListener();
+    });
+  }
+
   private async buildNativeSpaceStack(
     caseEntry: CaseEntry,
     seqKey: SequenceKey,
@@ -948,6 +1009,8 @@ export class NiiVueController {
     activeSequence: SequenceKey;
     spaceId: string;
     baseModality: BaseModality;
+    sliceType: BrainSliceLayout;
+    crosshairMm: [number, number, number];
     baseCalMin: number | undefined;
     baseCalMax: number | undefined;
     volumeCount: number;
@@ -973,6 +1036,8 @@ export class NiiVueController {
       activeSequence: activeSeq,
       spaceId: this.isMniMode ? 'mni152' : this.currentNativeSpaceId,
       baseModality: this.currentModality,
+      sliceType: this.currentSliceLayout,
+      crosshairMm: [...this.currentCrosshairMm],
       baseCalMin: base?.cal_min,
       baseCalMax: base?.cal_max,
       volumeCount: this.nv.volumes.length,

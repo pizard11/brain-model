@@ -1,5 +1,6 @@
 import './style.css';
 import {
+  ALL_VESSEL_IDS,
   DEFAULT_COW_VARIANTS,
   simulateOcclusion,
 } from './data/arterialGraph';
@@ -16,8 +17,10 @@ import {
 import type {
   AtlasLabel,
   AtlasMetadata,
+  BaseModality,
   CaseEntry,
   CasesManifest,
+  CoWVariants,
   CrosshairSelection,
   DisplayConvention,
   LayerState,
@@ -26,6 +29,7 @@ import type {
   SequenceKey,
   SimulationConfig,
   SimulationResult,
+  VesselId,
   WindowLevelPreset,
 } from './types';
 import { CasePicker } from './ui/casePicker';
@@ -36,7 +40,92 @@ import {
   NativeCasePanel,
 } from './ui/nativeCasePanel';
 import { PearlCard } from './ui/pearlCard';
-import { NiiVueController } from './viewer/niivueController';
+import { lookupTarget } from './utils/atlasLookup';
+import {
+  DEFAULT_NEURO_BOI_URL,
+  buildNeuroBoiUrl,
+  mapSimulationToNeuroBoi,
+  type NeuroBoiTimePhase,
+} from './utils/simulationToNeuroBoi';
+import {
+  NiiVueController,
+  type BrainSliceLayout,
+} from './viewer/niivueController';
+
+const COW_VARIANT_KEYS = Object.keys(DEFAULT_COW_VARIANTS) as Array<keyof CoWVariants>;
+
+function isTrustedLocalOrigin(origin: string): boolean {
+  if (origin === window.location.origin) return true;
+  try {
+    const u = new URL(origin);
+    return (
+      (u.protocol === 'http:' || u.protocol === 'https:') &&
+      (u.hostname === 'localhost' || u.hostname === '127.0.0.1')
+    );
+  } catch {
+    return false;
+  }
+}
+
+function resolveVesselId(raw: unknown): VesselId | null | undefined {
+  if (raw === null) return null;
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (
+    trimmed === '' ||
+    trimmed.toLowerCase() === 'none' ||
+    trimmed.toLowerCase() === 'clear'
+  ) {
+    return null;
+  }
+  const upper = trimmed.toUpperCase();
+  if (upper === 'BA') return 'BASILAR';
+  return ALL_VESSEL_IDS.find((id) => id.toUpperCase() === upper);
+}
+
+function resolveCowVariantKey(raw: string): keyof CoWVariants | undefined {
+  const norm = raw.trim().toLowerCase();
+  return COW_VARIANT_KEYS.find((k) => k.toLowerCase() === norm);
+}
+
+function resolveModality(raw: unknown): BaseModality | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const norm = raw.trim().toLowerCase();
+  if (norm === 'mri_t1' || norm === 'mri' || norm === 't1') return 'mri';
+  if (norm === 'ct_brain' || norm === 'ct') return 'ct_brain';
+  if (norm === 'ct_bone' || norm === 'bone') return 'ct_bone';
+  return undefined;
+}
+
+function formatBridgeModality(
+  mod: BaseModality
+): 'mri_t1' | 'ct_brain' | 'ct_bone' {
+  return mod === 'mri' ? 'mri_t1' : mod;
+}
+
+function resolveSliceLayout(raw: unknown): BrainSliceLayout | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const norm = raw.trim().toLowerCase();
+  if (norm === 'axial' || norm === 'ax') return 'axial';
+  if (norm === 'coronal' || norm === 'cor') return 'coronal';
+  if (norm === 'sagittal' || norm === 'sag') return 'sagittal';
+  if (norm === 'multiplanar' || norm === 'multi' || norm === 'grid') {
+    return 'multiplanar';
+  }
+  if (norm === 'render' || norm === '3d') return 'render';
+  return undefined;
+}
+
+function parseMniTuple(raw: unknown): [number, number, number] | null {
+  if (!Array.isArray(raw) || raw.length !== 3) return null;
+  const x = Number(raw[0]);
+  const y = Number(raw[1]);
+  const z = Number(raw[2]);
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+    return null;
+  }
+  return [x, y, z];
+}
 
 declare global {
   interface Window {
@@ -64,6 +153,7 @@ function fmtShortWl(calMin: number, calMax: number): string {
 async function bootstrap(): Promise<void> {
   const pickerView = document.getElementById('case-picker-view');
   const viewerView = document.getElementById('viewer-view');
+  const workspaceEl = document.querySelector<HTMLElement>('.workspace');
   const canvas = document.getElementById('gl-canvas') as HTMLCanvasElement | null;
   const sidebarEl = document.getElementById('layer-panel');
   const pearlEl = document.getElementById('pearl-card');
@@ -80,11 +170,20 @@ async function bootstrap(): Promise<void> {
   const wlHudEl = document.getElementById('canvas-wl-hud');
   const statusHover = document.getElementById('status-hover');
   const btnBackCases = document.getElementById('btn-back-cases');
+  const btnToggleLeft = document.getElementById('btn-toggle-left');
+  const btnToggleRight = document.getElementById('btn-toggle-right');
   const btnConvention = document.getElementById('btn-convention');
   const btnReset = document.getElementById('btn-reset');
 
   if (!pickerView || !viewerView || !canvas || !sidebarEl || !pearlEl) {
     throw new Error('Required DOM containers are missing from index.html');
+  }
+
+  const isEmbedded =
+    new URL(window.location.href).searchParams.get('embed') === '1' ||
+    window.parent !== window;
+  if (isEmbedded) {
+    document.getElementById('app')?.classList.add('is-embedded');
   }
 
   let manifest: CasesManifest;
@@ -120,6 +219,337 @@ async function bootstrap(): Promise<void> {
   let activeSimConfig: SimulationConfig | null = null;
   let activeSimResult: SimulationResult | null = null;
   let activeNativeState: NativeCaseState | null = null;
+  let activeSetMniTab: ((tab: 'layers' | 'clot') => void) | null = null;
+  let neuroBoiTimePhase: NeuroBoiTimePhase = 'chronic';
+  let neuroBoiPopup: Window | null = null;
+
+  const computeNeuroBoiBridgePayload = () => {
+    const occluded = activeSimConfig?.occludedVessel
+      ? [activeSimConfig.occludedVessel]
+      : [];
+    const infarcted = activeSimResult ? activeSimResult.infarctedSubIds : [];
+    const mapped = mapSimulationToNeuroBoi(occluded, infarcted, neuroBoiTimePhase);
+    return {
+      mapped,
+      message: {
+        source: 'brain-model' as const,
+        version: 1 as const,
+        type: 'setLesions' as const,
+        stateHash: mapped.stateHash,
+        targetPane: 'A' as const,
+        meta: {
+          vessel: activeSimConfig?.occludedVessel ?? null,
+          timePhase: neuroBoiTimePhase,
+          summaryTags: mapped.summaryTags,
+        },
+      },
+    };
+  };
+
+  const buildBrainStatePayload = () => {
+    const occludedVessels: VesselId[] = activeSimConfig?.occludedVessel
+      ? [activeSimConfig.occludedVessel]
+      : [];
+    const collateralVessels: VesselId[] = activeSimResult
+      ? ALL_VESSEL_IDS.filter(
+          (id) => activeSimResult!.vesselStatus[id] === 'collateral'
+        )
+      : [];
+    const infarctedSubIds: number[] = activeSimResult
+      ? Array.from(activeSimResult.infarctedSubIds).sort((a, b) => a - b)
+      : [];
+    const modality = formatBridgeModality(activeMniState?.baseModality ?? 'mri');
+    const sliceType = controller.getSliceLayout();
+    const rawMm = lastSelection?.mm ?? controller.getCurrentCrosshairMm();
+    const mni: [number, number, number] = [
+      Math.round(rawMm[0] * 10) / 10,
+      Math.round(rawMm[1] * 10) / 10,
+      Math.round(rawMm[2] * 10) / 10,
+    ];
+    const activeLabels = {
+      harvardOxford: lastSelection?.hoLabel?.name ?? null,
+      arterialMajor: lastSelection?.arterialMajorLabel?.name ?? null,
+      arterialSub: lastSelection?.arterialSubLabel?.name ?? null,
+    };
+
+    return {
+      source: 'brain-model' as const,
+      version: 1 as const,
+      type: 'brainState' as const,
+      occludedVessels,
+      collateralVessels,
+      infarctedSubIds,
+      modality,
+      sliceType,
+      mni,
+      activeLabels,
+    };
+  };
+
+  const broadcastBrainState = () => {
+    const msg = buildBrainStatePayload();
+    if (window.parent !== window) {
+      window.parent.postMessage(msg, window.location.origin);
+    }
+    if (neuroBoiPopup && !neuroBoiPopup.closed) {
+      neuroBoiPopup.postMessage(msg, DEFAULT_NEURO_BOI_URL);
+    }
+  };
+
+  const pushLiveSyncToNeuroBoi = () => {
+    const { message } = computeNeuroBoiBridgePayload();
+    if (window.parent !== window) {
+      window.parent.postMessage(message, window.location.origin);
+    }
+    if (neuroBoiPopup && !neuroBoiPopup.closed) {
+      neuroBoiPopup.postMessage(
+        {
+          source: message.source,
+          version: message.version,
+          type: message.type,
+          stateHash: message.stateHash,
+          targetPane: message.targetPane,
+        },
+        DEFAULT_NEURO_BOI_URL
+      );
+    }
+    broadcastBrainState();
+  };
+
+  const examineInNeuroBoi = () => {
+    const { mapped } = computeNeuroBoiBridgePayload();
+    if (window.parent !== window) {
+      pushLiveSyncToNeuroBoi();
+      return;
+    }
+    if (neuroBoiPopup && !neuroBoiPopup.closed) {
+      pushLiveSyncToNeuroBoi();
+      neuroBoiPopup.focus();
+      return;
+    }
+    neuroBoiPopup = window.open(
+      buildNeuroBoiUrl(mapped.stateHash, DEFAULT_NEURO_BOI_URL),
+      'neuro-boi-exam'
+    );
+  };
+
+  const applyMniSimulation = (nextConfig: SimulationConfig) => {
+    if (!activeMniState) return;
+    activeSimConfig = {
+      occludedVessel: nextConfig.occludedVessel,
+      variants: { ...nextConfig.variants },
+    };
+    activeSimResult = simulateOcclusion(activeSimConfig);
+    activeClotPanel?.updateResult(
+      activeSimConfig,
+      activeSimResult,
+      activeMniState.convention,
+      neuroBoiTimePhase
+    );
+    controller.applySimulation(activeSimResult, activeMniState);
+    pearlCard.render(lastSelection, activeSimResult);
+    pushLiveSyncToNeuroBoi();
+  };
+
+  window.addEventListener('message', (event: MessageEvent) => {
+    const d = event.data as {
+      source?: unknown;
+      version?: unknown;
+      type?: unknown;
+      timePhase?: unknown;
+      action?: {
+        type?: unknown;
+        vessel?: unknown;
+        tab?: unknown;
+        layout?: unknown;
+        sliceType?: unknown;
+        view?: unknown;
+        variant?: unknown;
+        enabled?: unknown;
+        target?: unknown;
+        mni?: unknown;
+        modality?: unknown;
+        value?: unknown;
+        layer?: unknown;
+        visible?: unknown;
+        opacity?: unknown;
+        level?: unknown;
+      };
+    } | null;
+    if (!d || typeof d !== 'object') return;
+
+    if (
+      d.source === 'workbench' &&
+      d.version === 1 &&
+      d.type === 'setTimePhase' &&
+      event.origin === window.location.origin &&
+      (d.timePhase === 'acute' || d.timePhase === 'chronic')
+    ) {
+      neuroBoiTimePhase = d.timePhase;
+      if (activeClotPanel && activeSimConfig && activeSimResult) {
+        activeClotPanel.updateResult(
+          activeSimConfig,
+          activeSimResult,
+          convention,
+          neuroBoiTimePhase
+        );
+      }
+      pushLiveSyncToNeuroBoi();
+      return;
+    }
+
+    if (
+      (d.source === 'neuro-boi' ||
+        (d.source === 'workbench' && event.origin === window.location.origin)) &&
+      d.version === 1 &&
+      d.type === 'brainCommand' &&
+      isTrustedLocalOrigin(event.origin) &&
+      d.action &&
+      typeof d.action === 'object'
+    ) {
+      const action = d.action;
+
+      if (action.type === 'requestBrainState') {
+        broadcastBrainState();
+        return;
+      }
+
+      if (action.type === 'setClot') {
+        if (!activeCase?.isMniReference || !activeSimConfig) return;
+        const resolved = resolveVesselId(action.vessel);
+        if (resolved === undefined) return;
+        applyMniSimulation({
+          ...activeSimConfig,
+          occludedVessel: resolved,
+        });
+        return;
+      }
+
+      if (action.type === 'setCrosshair' || action.type === 'focusTarget') {
+        const directMm = parseMniTuple(action.mni);
+        const resolvedMm =
+          directMm ??
+          (typeof action.target === 'string'
+            ? lookupTarget(action.target)
+            : null);
+        if (resolvedMm) {
+          controller.setCrosshairMm(resolvedMm);
+        }
+        return;
+      }
+
+      if (action.type === 'setModality') {
+        if (!activeCase?.isMniReference || !activeMniState) return;
+        const nextMod = resolveModality(action.modality ?? action.value);
+        if (!nextMod) return;
+        if (nextMod !== 'mri' && !activeMniState.ctAvailable) return;
+        const savedMm: [number, number, number] = lastSelection?.mm
+          ? [...lastSelection.mm]
+          : controller.getCurrentCrosshairMm();
+        activeMniState.baseModality = nextMod;
+        activeMniState.baseVisible = true;
+        activeMniState.calMin = undefined;
+        activeMniState.calMax = undefined;
+        activeLayerPanel?.updateState(activeMniState);
+        controller.applyState(activeMniState, true);
+        controller.setCrosshairMm(savedMm);
+        return;
+      }
+
+      if (action.type === 'setLayer') {
+        if (!activeCase?.isMniReference || !activeMniState) return;
+        if (typeof action.layer !== 'string') return;
+        const layerNorm = action.layer.trim().toLowerCase();
+        const explicitVis =
+          typeof action.visible === 'boolean'
+            ? action.visible
+            : typeof action.enabled === 'boolean'
+              ? action.enabled
+              : undefined;
+        const nextOpacity =
+          typeof action.opacity === 'number' && Number.isFinite(action.opacity)
+            ? Math.min(1, Math.max(0, action.opacity))
+            : undefined;
+
+        let changed = false;
+        if (layerNorm === 'vessels' || layerNorm === 'vascular' || layerNorm === 'mra') {
+          if (activeMniState.vascularAvailable) {
+            activeMniState.vascularVisible =
+              explicitVis ?? !activeMniState.vascularVisible;
+            if (nextOpacity !== undefined) activeMniState.vascularOpacity = nextOpacity;
+            changed = true;
+          }
+        } else if (layerNorm === 'territories' || layerNorm === 'arterial') {
+          activeMniState.arterialVisible =
+            explicitVis ?? !activeMniState.arterialVisible;
+          if (action.level === 'major' || action.level === 'sub') {
+            activeMniState.arterialLevel = action.level;
+          }
+          if (nextOpacity !== undefined) activeMniState.arterialOpacity = nextOpacity;
+          changed = true;
+        } else if (layerNorm === 'watershed' || layerNorm === 'borderzone') {
+          activeMniState.watershedVisible =
+            explicitVis ?? !activeMniState.watershedVisible;
+          if (nextOpacity !== undefined) activeMniState.watershedOpacity = nextOpacity;
+          changed = true;
+        } else if (
+          layerNorm === 'lobes' ||
+          layerNorm === 'structures' ||
+          layerNorm === 'ho' ||
+          layerNorm === 'harvard_oxford'
+        ) {
+          activeMniState.hoVisible = explicitVis ?? !activeMniState.hoVisible;
+          if (nextOpacity !== undefined) activeMniState.hoOpacity = nextOpacity;
+          changed = true;
+        }
+
+        if (changed) {
+          activeLayerPanel?.updateState(activeMniState);
+          controller.applyState(activeMniState);
+          broadcastBrainState();
+        }
+        return;
+      }
+
+      if (action.type === 'setBrainView' || action.type === 'setSliceType') {
+        let viewUpdated = false;
+        if (action.tab === 'layers' || action.tab === 'clot') {
+          activeSetMniTab?.(action.tab);
+        }
+        const resolvedLayout = resolveSliceLayout(
+          action.sliceType ?? action.layout ?? action.view
+        );
+        if (resolvedLayout) {
+          controller.setSliceLayout(resolvedLayout);
+          viewUpdated = true;
+        }
+        if (
+          typeof action.variant === 'string' &&
+          activeCase?.isMniReference &&
+          activeSimConfig
+        ) {
+          const variantKey = resolveCowVariantKey(action.variant);
+          if (variantKey) {
+            const nextEnabled =
+              typeof action.enabled === 'boolean'
+                ? action.enabled
+                : !activeSimConfig.variants[variantKey];
+            applyMniSimulation({
+              ...activeSimConfig,
+              variants: {
+                ...activeSimConfig.variants,
+                [variantKey]: nextEnabled,
+              },
+            });
+            return;
+          }
+        }
+        if (viewUpdated) {
+          broadcastBrainState();
+        }
+      }
+    }
+  });
 
   const setLoading = (visible: boolean, msg?: string) => {
     if (msg && loadingText) loadingText.textContent = msg;
@@ -205,6 +635,10 @@ async function bootstrap(): Promise<void> {
           ? parts.join(' · ')
           : 'Left-click/drag to snap crosshair · Right-click/drag 2D slice for live Window/Level.';
     }
+
+    if (activeCase?.isMniReference) {
+      broadcastBrainState();
+    }
   };
 
   const controller = new NiiVueController(
@@ -212,6 +646,46 @@ async function bootstrap(): Promise<void> {
     handleWindowChange,
     handleWlDragState
   );
+
+  // Collapsible sidebars (auto-collapse right Details panel when <1050px or embedded in workbench)
+  let leftCollapsed = false;
+  let rightCollapsed = isEmbedded || window.innerWidth < 1050;
+
+  const syncSidebarLayout = (triggerResize = true) => {
+    workspaceEl?.classList.toggle('left-collapsed', leftCollapsed);
+    workspaceEl?.classList.toggle('right-collapsed', rightCollapsed);
+    if (btnToggleLeft) {
+      btnToggleLeft.classList.toggle('active', !leftCollapsed);
+      btnToggleLeft.setAttribute('aria-pressed', String(!leftCollapsed));
+    }
+    if (btnToggleRight) {
+      btnToggleRight.classList.toggle('active', !rightCollapsed);
+      btnToggleRight.setAttribute('aria-pressed', String(!rightCollapsed));
+    }
+    if (triggerResize) {
+      controller.resize();
+    }
+  };
+  syncSidebarLayout(false);
+
+  btnToggleLeft?.addEventListener('click', () => {
+    leftCollapsed = !leftCollapsed;
+    syncSidebarLayout(true);
+  });
+
+  btnToggleRight?.addEventListener('click', () => {
+    rightCollapsed = !rightCollapsed;
+    syncSidebarLayout(true);
+  });
+
+  let resizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      controller.resize();
+    });
+  });
 
   const openCase = async (caseEntry: CaseEntry): Promise<void> => {
     activeCase = caseEntry;
@@ -223,6 +697,7 @@ async function bootstrap(): Promise<void> {
     activeSimConfig = null;
     activeSimResult = null;
     activeNativeState = null;
+    activeSetMniTab = null;
 
     pickerView.classList.add('hidden');
     viewerView.classList.remove('hidden');
@@ -347,20 +822,26 @@ async function bootstrap(): Promise<void> {
       paneLayers.classList.toggle('hidden', !isLayers);
       paneClot.classList.toggle('hidden', isLayers);
     };
+    activeSetMniTab = setActiveTab;
     tabLayers.addEventListener('click', () => setActiveTab('layers'));
     tabClot.addEventListener('click', () => setActiveTab('clot'));
+    if (new URL(window.location.href).searchParams.get('tab') === 'clot') {
+      setActiveTab('clot');
+    }
 
     activeLayerPanel = new LayerPanel(
       paneLayers,
       state,
       (next) => {
         const modalityChanged = next.baseModality !== state.baseModality;
+        const savedMm: [number, number, number] | null =
+          modalityChanged && lastSelection ? [...lastSelection.mm] : null;
         Object.assign(state, next);
         controller.applyState(state, modalityChanged);
-        if (modalityChanged && lastSelection) {
-          const refreshed = controller.getLabelAtMm(lastSelection.mm);
-          lastSelection = refreshed;
-          pearlCard.render(refreshed, activeSimResult);
+        if (modalityChanged && savedMm) {
+          controller.setCrosshairMm(savedMm);
+        } else {
+          broadcastBrainState();
         }
       },
       () => {
@@ -374,15 +855,23 @@ async function bootstrap(): Promise<void> {
       activeSimResult,
       state.convention,
       (nextConfig) => {
-        activeSimConfig = nextConfig;
-        activeSimResult = simulateOcclusion(activeSimConfig);
-        activeClotPanel?.updateResult(
-          activeSimConfig,
-          activeSimResult,
-          state.convention
-        );
-        controller.applySimulation(activeSimResult, state);
-        pearlCard.render(lastSelection, activeSimResult);
+        applyMniSimulation(nextConfig);
+      },
+      neuroBoiTimePhase,
+      {
+        onExamine: examineInNeuroBoi,
+        onTimePhaseChange: (phase) => {
+          neuroBoiTimePhase = phase;
+          if (activeSimConfig && activeSimResult) {
+            activeClotPanel?.updateResult(
+              activeSimConfig,
+              activeSimResult,
+              state.convention,
+              neuroBoiTimePhase
+            );
+          }
+          pushLiveSyncToNeuroBoi();
+        },
       }
     );
 
@@ -502,6 +991,7 @@ async function bootstrap(): Promise<void> {
   const backToCases = async (): Promise<void> => {
     await controller.unloadActiveCase();
     activeCase = null;
+    activeSetMniTab = null;
     viewerView.classList.add('hidden');
     pickerView.classList.remove('hidden');
     const url = new URL(window.location.href);
