@@ -37,11 +37,29 @@
     </div>
     <script>
       const BOI_ORIGIN = 'http://localhost:5173';
+      const DIRECT_BRAIN_ACTIONS = new Set([
+        'requestBrainState',
+        'getBrainState',
+        'setBrainCrosshair',
+        'setCrosshair',
+        'focusTarget',
+        'setBrainModality',
+        'setModality',
+        'setBrainView',
+        'setSliceType',
+        'setBrainLayer',
+        'setLayer',
+        'setBrainWindowLevel',
+        'setWindowLevel',
+        'setClot',
+        'setBrainClot',
+      ]);
       const brainFrame = document.getElementById('pane-brain');
       const boiFrame = document.getElementById('pane-boi');
       const statusEl = document.getElementById('sync-status');
       const btnAcute = document.getElementById('btn-acute');
       const btnChronic = document.getElementById('btn-chronic');
+      let boiTargetOrigin = BOI_ORIGIN;
       let phase = 'chronic';
       let lastSyncMsg = null;
       let lastBrainStateMsg = null;
@@ -72,13 +90,31 @@
         const d = e.data;
         if (!d || typeof d !== 'object') return;
 
-        if (d.source === 'neuro-boi' && (d.version === undefined || d.version === 1) && d.type === 'brainCommand') {
+        const isIncomingBrainCommand =
+          d.source !== 'brain-model' &&
+          (d.version === undefined || d.version === 1) &&
+          (d.type === 'brainCommand' ||
+            (typeof d.type === 'string' && DIRECT_BRAIN_ACTIONS.has(d.type)));
+
+        if (isIncomingBrainCommand) {
           if (!isLocalDevOrigin(e.origin)) {
             console.debug('[workbench] dropped brainCommand from untrusted origin:', e.origin, d);
             return;
           }
-          console.debug('[workbench] relaying brainCommand to brain-model:', d.action);
-          brainFrame.contentWindow?.postMessage(d, window.location.origin);
+          if (e.source === boiFrame.contentWindow) {
+            boiTargetOrigin = e.origin;
+          }
+          const relayPayload =
+            d.type === 'brainCommand'
+              ? d
+              : {
+                  source: typeof d.source === 'string' ? d.source : 'neuro-boi',
+                  version: 1,
+                  type: 'brainCommand',
+                  action: d,
+                };
+          console.debug('[workbench] relaying brainCommand to brain-model:', relayPayload.action || relayPayload);
+          brainFrame.contentWindow?.postMessage(relayPayload, window.location.origin);
           return;
         }
 
@@ -92,13 +128,16 @@
 
         if (d.type === 'brainState') {
           lastBrainStateMsg = d;
-          boiFrame.contentWindow?.postMessage(d, BOI_ORIGIN);
+          if (d.lastActionResult && d.lastActionResult.ok === false) {
+            console.debug('[workbench] relaying brainState with failed action:', d.lastActionResult);
+          }
+          boiFrame.contentWindow?.postMessage(d, boiTargetOrigin);
           return;
         }
 
         if (d.type !== 'setLesions') return;
         lastSyncMsg = { source: 'brain-model', version: 1, type: 'setLesions', stateHash: d.stateHash, targetPane: 'A' };
-        boiFrame.contentWindow?.postMessage(lastSyncMsg, BOI_ORIGIN);
+        boiFrame.contentWindow?.postMessage(lastSyncMsg, boiTargetOrigin);
         if (d.meta?.timePhase && d.meta.timePhase !== phase) {
           phase = d.meta.timePhase;
           btnAcute.classList.toggle('active', phase === 'acute');
@@ -108,8 +147,8 @@
       });
 
       boiFrame.addEventListener('load', () => {
-        if (lastSyncMsg) boiFrame.contentWindow?.postMessage(lastSyncMsg, BOI_ORIGIN);
-        if (lastBrainStateMsg) boiFrame.contentWindow?.postMessage(lastBrainStateMsg, BOI_ORIGIN);
+        if (lastSyncMsg) boiFrame.contentWindow?.postMessage(lastSyncMsg, boiTargetOrigin);
+        if (lastBrainStateMsg) boiFrame.contentWindow?.postMessage(lastBrainStateMsg, boiTargetOrigin);
       });
     </script>
   </body>

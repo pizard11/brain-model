@@ -21,6 +21,40 @@ export type WlConversionResult =
   | { ok: true; calMin: number; calMax: number }
   | { ok: false; reason: string };
 
+export type WindowPresetResolutionResult =
+  | { ok: true; preset: WindowLevelPreset }
+  | { ok: false; reason: string };
+
+const CT_HU_ONLY_PRESET_SLUGS = new Set([
+  'ct_brain',
+  'ct_stroke',
+  'ct_subdural',
+  'ct_bone',
+  'cta_angio',
+  'cta_mip',
+  'ncct',
+  'cta',
+  'subdural',
+  'bone',
+  'ct_angio',
+  'angio_hu',
+]);
+
+/**
+ * Returns true if a requested preset identifier specifically refers to a CT / CTA
+ * Hounsfield-Unit window preset (e.g. `ct_brain`, `ct_bone`, `cta_angio`).
+ */
+export function isCtHuOnlyPreset(rawPreset: unknown): boolean {
+  if (typeof rawPreset !== 'string') return false;
+  const slug = rawPreset
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+  if (!slug) return false;
+  if (CT_HU_ONLY_PRESET_SLUGS.has(slug)) return true;
+  return slug.startsWith('ct_') || slug.startsWith('cta_');
+}
+
 export function roundWlNumber(n: number): number {
   if (!Number.isFinite(n)) return 0;
   return Math.round(n * 1000) / 1000;
@@ -120,6 +154,49 @@ export function matchWindowPreset(
   );
 }
 
+/**
+ * Resolves a requested Window/Level preset against the active sequence's presets
+ * while enforcing strict HU vs arbitrary/quantitative MRI intensity guardrails.
+ */
+export function resolveWindowPresetForUnits(
+  rawPreset: unknown,
+  presets: WindowLevelPreset[],
+  units: WindowLevelUnits
+): WindowPresetResolutionResult {
+  if (typeof rawPreset !== 'string' || !rawPreset.trim()) {
+    return {
+      ok: false,
+      reason: 'Window/Level preset name must be a non-empty string',
+    };
+  }
+  const trimmed = rawPreset.trim();
+  const validIds = presets.map((p) => p.id).join(', ') || 'none';
+
+  if (units !== 'HU' && isCtHuOnlyPreset(trimmed)) {
+    return {
+      ok: false,
+      reason: `Cannot apply CT/HU preset "${trimmed}" when active sequence uses non-HU ${units} units (available: ${validIds})`,
+    };
+  }
+
+  const matched = matchWindowPreset(trimmed, presets);
+  if (!matched) {
+    return {
+      ok: false,
+      reason: `Window/Level preset "${trimmed}" is not available on active ${units} sequence (available: ${validIds})`,
+    };
+  }
+
+  if (units !== 'HU' && isCtHuOnlyPreset(matched.id)) {
+    return {
+      ok: false,
+      reason: `Cannot apply CT/HU preset "${matched.id}" when active sequence uses non-HU ${units} units`,
+    };
+  }
+
+  return { ok: true, preset: matched };
+}
+
 export function findMatchingPresetId(
   calMin: number,
   calMax: number,
@@ -138,15 +215,23 @@ export function detectWindowLevelUnits(info: {
   mniModality?: BaseModality;
   nativeSequence?: SequenceKey;
 }): WindowLevelUnits {
-  if (info.unit && info.unit.trim().toUpperCase() === 'HU') {
-    return 'HU';
-  }
   if (info.isMniReference) {
     return info.mniModality === 'ct_brain' || info.mniModality === 'ct_bone'
       ? 'HU'
       : 'intensity';
   }
+  if (
+    info.nativeSequence === 'T1' ||
+    info.nativeSequence === 'MRA' ||
+    info.nativeSequence === 'DWI' ||
+    info.nativeSequence === 'ADC'
+  ) {
+    return 'intensity';
+  }
   if (info.nativeSequence === 'CT' || info.nativeSequence === 'CTA') {
+    return 'HU';
+  }
+  if (info.unit && info.unit.trim().toUpperCase() === 'HU') {
     return 'HU';
   }
   return 'intensity';

@@ -1,6 +1,7 @@
 import type { AtlasLabel } from '../types';
 
 export type MniCoord = [number, number, number];
+export type CoordSpace = 'mni152' | 'native';
 
 export interface LabeledVolumeLike {
   img?: ArrayLike<number> | null;
@@ -11,7 +12,7 @@ export interface LabeledVolumeLike {
 }
 
 export interface IndexedAtlasEntry {
-  source: 'harvard_oxford' | 'arterial_major' | 'arterial_sub' | 'fallback';
+  source: string;
   id: number | null;
   code: string;
   name: string;
@@ -19,12 +20,21 @@ export interface IndexedAtlasEntry {
   mm: MniCoord;
   normName: string;
   tokens: string[];
+  codeTokens: string[];
+}
+
+export interface TargetLookupResult {
+  ok: boolean;
+  coords: MniCoord | null;
+  matchedName?: string;
+  source?: string;
+  reason?: string;
 }
 
 /**
  * Curated MNI152 (RAS, mm) coordinates for key Circle of Willis vessel segments
  * not isolated by discrete parenchymal label IDs, plus major deep-structure
- * fallbacks when labeled atlas volumes are not yet loaded.
+ * fallbacks. Strictly gated to coordSpace === 'mni152'.
  */
 export const CURATED_MNI_FALLBACKS: Record<string, MniCoord> = {
   // Circle of Willis & major intracranial arteries
@@ -88,7 +98,7 @@ export const CURATED_MNI_FALLBACKS: Record<string, MniCoord> = {
 };
 
 /**
- * Common vessel and clinical shorthand aliases mapped to canonical fallback keys.
+ * Common vessel and clinical shorthand aliases mapped to canonical MNI fallback keys.
  */
 const VESSEL_ALIAS_TO_KEY: Record<string, string> = {
   'r ica': 'R_ICA',
@@ -217,12 +227,80 @@ const DEEP_ALIAS_TO_FALLBACK: Record<string, string> = {
   'left wernicke': 'WERNICKE',
 };
 
-function round1(v: number): number {
-  return Math.round(v * 10) / 10;
+/**
+ * Light anatomical token expansions used when matching queries against
+ * dynamically indexed mask labels (works across MNI and native masks).
+ */
+const QUERY_TOKEN_SYNONYMS: Record<string, string[]> = {
+  aca: ['aca', 'anterior', 'a1a2', 'a1', 'a2'],
+  mca: ['mca', 'middle', 'm1', 'm2'],
+  pca: ['pca', 'posterior', 'p1p2', 'p1', 'p2'],
+  ica: ['ica', 'carotid'],
+  ba: ['ba', 'basilar'],
+  basilar: ['basilar', 'ba'],
+  acom: ['acom', 'acomm'],
+  acomm: ['acom', 'acomm'],
+  pcom: ['pcom', 'pcomm'],
+  pcomm: ['pcom', 'pcomm'],
+  vert: ['va', 'vertebral'],
+  va: ['va', 'vertebral'],
+  a1: ['a1', 'a1a2'],
+  a2: ['a2', 'a1a2'],
+  p1: ['p1', 'p1p2'],
+  p2: ['p2', 'p1p2'],
+  // Clinical finding & lesion synonyms for native stroke/angiography targets
+  infarct: ['infarct', 'infarction', 'lesion', 'core', 'ischemic'],
+  infarction: ['infarction', 'infarct', 'lesion', 'core', 'ischemic'],
+  ischemic: ['ischemic', 'infarct', 'lesion', 'core'],
+  ischemia: ['ischemia', 'ischemic', 'infarct', 'lesion', 'core'],
+  core: ['core', 'infarct', 'lesion'],
+  lesion: ['lesion', 'infarct', 'core'],
+  thrombus: ['thrombus', 'clot', 'lvo', 'occlusion'],
+  clot: ['clot', 'thrombus', 'lvo', 'occlusion'],
+  lvo: ['lvo', 'clot', 'thrombus', 'occlusion'],
+  occlusion: ['occlusion', 'lvo', 'clot', 'thrombus', 'stenosis'],
+  stenosis: ['stenosis', 'occlusion'],
+};
+
+/**
+ * Non-identifying anatomical/clinical qualifiers that boost score when matched
+ * on an indexed entry, without disqualifying a valid parent structure when absent
+ * (e.g. "R M1 artery" -> "Right MCA (M1)", "lvo clot site" -> "Acute LVO Thrombus Site (CTA)").
+ * Required anatomical tokens (like "caudate" in "R caudate head") must still match.
+ */
+const OPTIONAL_QUERY_MODIFIERS = new Set([
+  'artery',
+  'arteries',
+  'segment',
+  'branch',
+  'branches',
+  'vessel',
+  'vessels',
+  'nucleus',
+  'nuclei',
+  'head',
+  'body',
+  'tail',
+  'limb',
+  'area',
+  'region',
+  'structure',
+  'territory',
+  'mask',
+  'site',
+  'finding',
+  'acute',
+  'subacute',
+  'chronic',
+  'followup',
+]);
+
+function roundCoord(v: number): number {
+  return Math.round(v * 100) / 100;
 }
 
 /**
- * Converts a 0-based NIfTI voxel coordinate (i, j, k) to world MNI mm via a 4x4 affine matrix.
+ * Converts a 0-based NIfTI voxel coordinate (i, j, k) to world mm via a 4x4 affine matrix.
  */
 export function voxelToMm(
   i: number,
@@ -236,17 +314,38 @@ export function voxelToMm(
     affine[1][0] * i + affine[1][1] * j + affine[1][2] * k + affine[1][3];
   const z =
     affine[2][0] * i + affine[2][1] * j + affine[2][2] * k + affine[2][3];
-  return [round1(x), round1(y), round1(z)];
+  return [roundCoord(x), roundCoord(y), roundCoord(z)];
 }
 
 /**
- * Computes an interior centroid coordinate in MNI mm for every discrete integer
- * label (> 0) present in a NIfTI volume. If a label's arithmetic centroid falls
- * outside the label (e.g. curved cortical ribbon or ventricle), snaps to the
- * closest interior voxel belonging to that label.
+ * Returns true if two NIfTI volumes have identical 3D voxel dimensions (nx, ny, nz).
+ */
+export function volumesHaveMatchingDims(
+  a: LabeledVolumeLike | null | undefined,
+  b: LabeledVolumeLike | null | undefined
+): boolean {
+  const da = a?.hdr?.dims;
+  const db = b?.hdr?.dims;
+  if (!da || !db || da.length < 4 || db.length < 4) return false;
+  return (
+    Number(da[1]) === Number(db[1]) &&
+    Number(da[2]) === Number(db[2]) &&
+    Number(da[3]) === Number(db[3]) &&
+    Number(da[1]) > 0 &&
+    Number(da[2]) > 0 &&
+    Number(da[3]) > 0
+  );
+}
+
+/**
+ * Computes an interior centroid coordinate in world mm (using the volume's own
+ * NIfTI header affine) for every discrete integer label (> 0) present in the volume.
+ * If a label's arithmetic centroid falls outside the label, snaps to the closest
+ * interior voxel belonging to that label.
  */
 export function computeLabelCentroidsMm(
-  vol: LabeledVolumeLike
+  vol: LabeledVolumeLike,
+  options?: { treatAsBinary?: boolean }
 ): Map<number, MniCoord> {
   const out = new Map<number, MniCoord>();
   const img = vol.img;
@@ -263,8 +362,8 @@ export function computeLabelCentroidsMm(
 
   const sliceSize = nx * ny;
   const total = Math.min(img.length, sliceSize * nz);
+  const treatAsBinary = Boolean(options?.treatAsBinary);
 
-  // Determine max label ID to use fast typed accumulators for typical atlases (<= 4096)
   const sumsX = new Map<number, number>();
   const sumsY = new Map<number, number>();
   const sumsZ = new Map<number, number>();
@@ -273,7 +372,7 @@ export function computeLabelCentroidsMm(
   for (let idx = 0; idx < total; idx++) {
     const raw = img[idx];
     if (!raw || raw <= 0) continue;
-    const label = Math.round(raw);
+    const label = treatAsBinary ? 1 : Math.round(raw);
     if (label <= 0) continue;
     const k = Math.floor(idx / sliceSize);
     const rem = idx - k * sliceSize;
@@ -286,7 +385,6 @@ export function computeLabelCentroidsMm(
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
 
-  // Check if each label's rounded centroid is already an interior voxel
   const centroidVox = new Map<number, [number, number, number]>();
   const needSnap = new Set<number>();
 
@@ -297,13 +395,17 @@ export function computeLabelCentroidsMm(
     centroidVox.set(label, [cx, cy, cz]);
 
     const cIdx = cx + cy * nx + cz * sliceSize;
-    const valAtCentroid = Math.round(img[cIdx] ?? 0);
+    const rawAtCentroid = img[cIdx] ?? 0;
+    const valAtCentroid = treatAsBinary
+      ? rawAtCentroid > 0
+        ? 1
+        : 0
+      : Math.round(rawAtCentroid);
     if (valAtCentroid !== label) {
       needSnap.add(label);
     }
   }
 
-  // Pass 2 (only if any label's centroid fell outside the label): snap to closest interior voxel
   if (needSnap.size > 0) {
     const bestDistSq = new Map<number, number>();
     const bestVox = new Map<number, [number, number, number]>();
@@ -311,7 +413,7 @@ export function computeLabelCentroidsMm(
     for (let idx = 0; idx < total; idx++) {
       const raw = img[idx];
       if (!raw || raw <= 0) continue;
-      const label = Math.round(raw);
+      const label = treatAsBinary ? 1 : Math.round(raw);
       if (!needSnap.has(label)) continue;
 
       const k = Math.floor(idx / sliceSize);
@@ -384,10 +486,31 @@ function parseQueryWithLaterality(raw: string): {
   };
 }
 
+function tokenMatchesEntry(qt: string, entryTokens: string[]): { matched: boolean; exact: boolean } {
+  const candidates = QUERY_TOKEN_SYNONYMS[qt] ?? [qt];
+  for (const cand of candidates) {
+    for (const et of entryTokens) {
+      if (et === cand) return { matched: true, exact: cand === qt };
+      if (cand.length >= 4 && et.startsWith(cand)) {
+        return { matched: true, exact: false };
+      }
+    }
+  }
+  return { matched: false, exact: false };
+}
+
 export class AtlasLookup {
+  private coordSpace: CoordSpace = 'mni152';
   private dynamicEntries: IndexedAtlasEntry[] = [];
   private byCode = new Map<string, IndexedAtlasEntry>();
   private byNormName = new Map<string, IndexedAtlasEntry>();
+
+  reset(coordSpace: CoordSpace): void {
+    this.coordSpace = coordSpace;
+    this.dynamicEntries = [];
+    this.byCode.clear();
+    this.byNormName.clear();
+  }
 
   clear(): void {
     this.dynamicEntries = [];
@@ -395,28 +518,214 @@ export class AtlasLookup {
     this.byNormName.clear();
   }
 
+  setCoordSpace(coordSpace: CoordSpace): void {
+    this.coordSpace = coordSpace;
+  }
+
+  getCoordSpace(): CoordSpace {
+    return this.coordSpace;
+  }
+
   getDynamicEntryCount(): number {
     return this.dynamicEntries.length;
   }
 
+  getIndexedEntries(): readonly IndexedAtlasEntry[] {
+    return this.dynamicEntries;
+  }
+
   /**
-   * Indexes all discrete labels from a loaded NIfTI atlas volume into the lookup table.
+   * Builds a concise, human- and AI-readable summary of available targets on the
+   * currently loaded case/sequence so failed lookups are self-describing.
+   */
+  getAvailableTargetsSummary(maxItems = 12): string {
+    const seen = new Set<string>();
+    const prioritized: string[] = [];
+
+    // Surface case landmarks ("Snap to Target / Finding") and binary finding masks first
+    const ordered = [...this.dynamicEntries].sort((a, b) => {
+      const rank = (e: IndexedAtlasEntry) =>
+        e.source === 'case_landmark'
+          ? 0
+          : e.id === 1 && e.code === e.source
+            ? 1
+            : 2;
+      return rank(a) - rank(b);
+    });
+
+    for (const entry of ordered) {
+      const display =
+        entry.source === 'case_landmark' || entry.name.length <= 28
+          ? entry.name
+          : entry.code && !/^HO\d+$/i.test(entry.code)
+            ? `${entry.code} (${entry.name.split(' (')[0]})`
+            : entry.name;
+      const key = display.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      prioritized.push(display);
+    }
+
+    if (this.coordSpace === 'mni152') {
+      for (const vesselKey of ['L_M1', 'R_M1', 'BA', 'ACOM', 'L_ICA', 'R_ICA']) {
+        if (!seen.has(vesselKey.toLowerCase())) {
+          seen.add(vesselKey.toLowerCase());
+          prioritized.push(vesselKey);
+        }
+      }
+    }
+
+    if (prioritized.length === 0) {
+      return this.coordSpace === 'mni152'
+        ? Object.keys(CURATED_MNI_FALLBACKS).slice(0, maxItems).join(', ')
+        : 'none (no labeled masks or findings on active native sequence)';
+    }
+
+    if (prioritized.length <= maxItems) {
+      return prioritized.join(', ');
+    }
+    const head = prioritized.slice(0, maxItems).join(', ');
+    return `${head} (+${prioritized.length - maxItems} more)`;
+  }
+
+  private registerEntry(entry: IndexedAtlasEntry, extraAliases: string[] = []): void {
+    this.dynamicEntries.push(entry);
+
+    const codeKey = normalizeRaw(entry.code);
+    if (codeKey && !this.byCode.has(codeKey)) {
+      this.byCode.set(codeKey, entry);
+    }
+    const parsedCode = parseQueryWithLaterality(entry.code);
+    if (parsedCode.canonicalWithSide && !this.byCode.has(parsedCode.canonicalWithSide)) {
+      this.byCode.set(parsedCode.canonicalWithSide, entry);
+    }
+    if (entry.normName && !this.byNormName.has(entry.normName)) {
+      this.byNormName.set(entry.normName, entry);
+    }
+    const rawNorm = normalizeRaw(entry.name);
+    if (rawNorm && !this.byNormName.has(rawNorm)) {
+      this.byNormName.set(rawNorm, entry);
+    }
+    for (const alias of extraAliases) {
+      const normAlias = normalizeRaw(alias);
+      if (normAlias && !this.byNormName.has(normAlias)) {
+        this.byNormName.set(normAlias, entry);
+      }
+    }
+  }
+
+  /**
+   * Indexes active-space "Snap to Target / Finding" case landmarks alongside
+   * voxel-matched segmentation masks so sidebar targets and AI queries share one index.
+   */
+  indexLandmarks(
+    landmarks: ReadonlyArray<{ label: string; mm: MniCoord; spaceId?: string }>,
+    source = 'case_landmark'
+  ): number {
+    let added = 0;
+    for (let idx = 0; idx < landmarks.length; idx++) {
+      const lm = landmarks[idx];
+      if (
+        !lm ||
+        !lm.label ||
+        !Array.isArray(lm.mm) ||
+        lm.mm.length < 3 ||
+        !Number.isFinite(lm.mm[0]) ||
+        !Number.isFinite(lm.mm[1]) ||
+        !Number.isFinite(lm.mm[2])
+      ) {
+        continue;
+      }
+      const parsed = parseQueryWithLaterality(lm.label);
+      const hemi: IndexedAtlasEntry['hemisphere'] = parsed.hemisphere ?? 'Bilateral';
+      const strippedLabel = lm.label.replace(/\([^)]*\)/g, ' ').trim();
+      const strippedParsed = parseQueryWithLaterality(strippedLabel);
+      const tokens = Array.from(
+        new Set([...parsed.tokens, ...strippedParsed.tokens])
+      );
+
+      const extraAliases: string[] = [];
+      if (strippedParsed.normFull) extraAliases.push(strippedParsed.normFull);
+      if (strippedParsed.canonicalWithSide) {
+        extraAliases.push(strippedParsed.canonicalWithSide);
+      }
+      const lower = lm.label.toLowerCase();
+      if (lower.includes('infarct') || lower.includes('lesion')) {
+        extraAliases.push('infarct', 'infarct core', 'ischemic core', 'lesion');
+      }
+      if (lower.includes('lvo') || lower.includes('clot') || lower.includes('thrombus')) {
+        extraAliases.push(
+          'clot',
+          'thrombus',
+          'lvo',
+          'lvo clot',
+          'lvo clot site',
+          'clot site',
+          'thrombus site'
+        );
+      }
+
+      const entry: IndexedAtlasEntry = {
+        source,
+        id: null,
+        code: `landmark_${idx + 1}`,
+        name: lm.label,
+        hemisphere: hemi,
+        mm: [roundCoord(lm.mm[0]), roundCoord(lm.mm[1]), roundCoord(lm.mm[2])],
+        normName: parsed.canonicalWithSide || parsed.normFull,
+        tokens,
+        codeTokens: [],
+      };
+      this.registerEntry(entry, extraAliases);
+      added++;
+    }
+    return added;
+  }
+
+  /**
+   * Indexes all discrete labels (or a single binary mask target) from a loaded
+   * NIfTI volume into the active case's lookup table using the volume's own affine.
    */
   indexVolume(
-    source: 'harvard_oxford' | 'arterial_major' | 'arterial_sub',
+    source: string,
     vol: LabeledVolumeLike,
-    labels: AtlasLabel[]
+    labels: AtlasLabel[],
+    options?: { treatAsBinary?: boolean }
   ): number {
-    const centroids = computeLabelCentroidsMm(vol);
+    const centroids = computeLabelCentroidsMm(vol, options);
     let added = 0;
 
     for (const lbl of labels) {
       const mm = centroids.get(lbl.id);
       if (!mm) continue;
       const parsed = parseQueryWithLaterality(lbl.name);
+      const parsedCode = parseQueryWithLaterality(lbl.code);
       const hemi =
         lbl.hemisphere ??
-        (parsed.hemisphere ?? 'Midline');
+        parsed.hemisphere ??
+        parsedCode.hemisphere ??
+        (options?.treatAsBinary ? 'Bilateral' : 'Midline');
+      const combinedTokens = Array.from(
+        new Set([...parsed.tokens, ...parsedCode.tokens])
+      );
+      const extraAliases: string[] = [];
+      if (options?.treatAsBinary) {
+        const lower = `${lbl.code} ${lbl.name}`.toLowerCase();
+        if (lower.includes('infarct') || lower.includes('lesion')) {
+          extraAliases.push('infarct', 'infarct core', 'ischemic core', 'lesion');
+        }
+        if (lower.includes('lvo') || lower.includes('clot') || lower.includes('thrombus')) {
+          extraAliases.push(
+            'clot',
+            'thrombus',
+            'lvo',
+            'lvo clot',
+            'lvo clot site',
+            'clot site',
+            'thrombus site'
+          );
+        }
+      }
       const entry: IndexedAtlasEntry = {
         source,
         id: lbl.id,
@@ -425,75 +734,105 @@ export class AtlasLookup {
         hemisphere: hemi,
         mm,
         normName: parsed.canonicalWithSide || parsed.normFull,
-        tokens: parsed.tokens,
+        tokens: combinedTokens,
+        codeTokens: parsedCode.tokens,
       };
-      this.dynamicEntries.push(entry);
-
-      const codeKey = normalizeRaw(lbl.code);
-      if (codeKey && !this.byCode.has(codeKey)) {
-        this.byCode.set(codeKey, entry);
-      }
-      if (entry.normName && !this.byNormName.has(entry.normName)) {
-        this.byNormName.set(entry.normName, entry);
-      }
-      const rawNorm = normalizeRaw(lbl.name);
-      if (rawNorm && !this.byNormName.has(rawNorm)) {
-        this.byNormName.set(rawNorm, entry);
-      }
+      this.registerEntry(entry, extraAliases);
       added++;
     }
     return added;
   }
 
   /**
-   * Resolves a human or AI anatomy/vessel query to an MNI152 [x, y, z] coordinate.
+   * Resolves a human or AI anatomy/vessel query to a coordinate in the active
+   * volume's true space, returning a structured result with a clear failure reason
+   * when no match exists. Curated MNI152 fallbacks are strictly gated to
+   * coordSpace === 'mni152'.
    */
-  lookupTarget(query: string): MniCoord | null {
-    if (!query || typeof query !== 'string') return null;
+  resolveTarget(query: string): TargetLookupResult {
+    if (!query || typeof query !== 'string') {
+      return { ok: false, coords: null, reason: 'Empty target query' };
+    }
     const trimmed = query.trim();
-    if (!trimmed) return null;
-
-    // 1. Direct uppercase key in curated vessel/fallback table (e.g., "R_M1", "ACom", "BA")
-    const upperKey = trimmed.toUpperCase().replace(/[\s-]+/g, '_');
-    const isDynamicDeepKey =
-      upperKey.endsWith('_THALAMUS') ||
-      upperKey.endsWith('_CAUDATE') ||
-      upperKey.endsWith('_PUTAMEN') ||
-      upperKey.endsWith('_PALLIDUM') ||
-      upperKey.endsWith('_HIPPOCAMPUS') ||
-      upperKey.endsWith('_AMYGDALA') ||
-      upperKey === 'BRAINSTEM';
-
-    if (!isDynamicDeepKey && CURATED_MNI_FALLBACKS[upperKey]) {
-      return [...CURATED_MNI_FALLBACKS[upperKey]];
+    if (!trimmed) {
+      return { ok: false, coords: null, reason: 'Empty target query' };
     }
 
+    const isMni = this.coordSpace === 'mni152';
+    const upperKey = trimmed.toUpperCase().replace(/[\s-]+/g, '_');
     const parsed = parseQueryWithLaterality(trimmed);
 
-    // 2. Vessel shorthand aliases (e.g., "R ACA" -> R_A2, "L MCA" -> L_M1, "basilar" -> BA)
-    const vesselAliasKey =
-      VESSEL_ALIAS_TO_KEY[parsed.normFull] ??
-      VESSEL_ALIAS_TO_KEY[parsed.canonicalWithSide];
-    if (vesselAliasKey && CURATED_MNI_FALLBACKS[vesselAliasKey]) {
-      return [...CURATED_MNI_FALLBACKS[vesselAliasKey]];
+    // 1. On MNI152 only: direct Circle of Willis vessel keys & vessel shorthand aliases
+    if (isMni) {
+      const isDynamicDeepKey =
+        upperKey.endsWith('_THALAMUS') ||
+        upperKey.endsWith('_CAUDATE') ||
+        upperKey.endsWith('_PUTAMEN') ||
+        upperKey.endsWith('_PALLIDUM') ||
+        upperKey.endsWith('_HIPPOCAMPUS') ||
+        upperKey.endsWith('_AMYGDALA') ||
+        upperKey === 'BRAINSTEM';
+
+      if (!isDynamicDeepKey && CURATED_MNI_FALLBACKS[upperKey]) {
+        return {
+          ok: true,
+          coords: [...CURATED_MNI_FALLBACKS[upperKey]],
+          matchedName: upperKey,
+          source: 'mni_curated_fallback',
+        };
+      }
+
+      const vesselAliasKey =
+        VESSEL_ALIAS_TO_KEY[parsed.normFull] ??
+        VESSEL_ALIAS_TO_KEY[parsed.canonicalWithSide];
+      if (vesselAliasKey && CURATED_MNI_FALLBACKS[vesselAliasKey]) {
+        return {
+          ok: true,
+          coords: [...CURATED_MNI_FALLBACKS[vesselAliasKey]],
+          matchedName: vesselAliasKey,
+          source: 'mni_curated_fallback',
+        };
+      }
     }
 
-    // 3. Exact dynamic atlas code match (e.g. "HO098", "MCAFL", "PCTPL")
-    const byCodeHit = this.byCode.get(parsed.normFull);
+    // 2. Exact dynamic index code match (e.g. "HO098", "MCAFL", "R-M1", "BA", "Acom")
+    const byCodeHit =
+      this.byCode.get(parsed.normFull) ??
+      this.byCode.get(parsed.canonicalWithSide);
     if (byCodeHit) {
-      return [...byCodeHit.mm];
+      return {
+        ok: true,
+        coords: [...byCodeHit.mm],
+        matchedName: byCodeHit.name,
+        source: byCodeHit.source,
+      };
     }
 
-    // 4. Exact dynamic atlas label match (e.g. "L thalamus" -> "Left Thalamus")
+    // 3. Exact dynamic index label name match (e.g. "L thalamus" -> "Left Thalamus")
     const exactDynamic =
       this.byNormName.get(parsed.canonicalWithSide) ??
       this.byNormName.get(parsed.normFull);
     if (exactDynamic) {
-      return [...exactDynamic.mm];
+      return {
+        ok: true,
+        coords: [...exactDynamic.mm],
+        matchedName: exactDynamic.name,
+        source: exactDynamic.source,
+      };
     }
 
-    // 5. Fuzzy token-subset match across dynamic atlas entries
+    // 4. Fuzzy token-subset match across dynamic entries of the active case
     if (parsed.tokens.length > 0 && this.dynamicEntries.length > 0) {
+      const requiredTokens = parsed.tokens.filter(
+        (t) => !OPTIONAL_QUERY_MODIFIERS.has(t)
+      );
+      const effectiveRequired =
+        requiredTokens.length > 0 ? requiredTokens : parsed.tokens;
+      const optionalTokens =
+        requiredTokens.length > 0
+          ? parsed.tokens.filter((t) => OPTIONAL_QUERY_MODIFIERS.has(t))
+          : [];
+
       let bestEntry: IndexedAtlasEntry | null = null;
       let bestScore = -1;
 
@@ -507,39 +846,46 @@ export class AtlasLookup {
           continue;
         }
 
-        // Every query token must match (exact or prefix) at least one entry token
-        let matchedTokens = 0;
+        let matchedRequired = 0;
         let exactTokenMatches = 0;
-        for (const qt of parsed.tokens) {
-          let found = false;
-          for (const et of entry.tokens) {
-            if (et === qt) {
-              found = true;
-              exactTokenMatches++;
-              break;
-            }
-            if (qt.length >= 4 && et.startsWith(qt)) {
-              found = true;
-              break;
-            }
+        for (const qt of effectiveRequired) {
+          const m = tokenMatchesEntry(qt, entry.tokens);
+          if (m.matched) {
+            matchedRequired++;
+            if (m.exact) exactTokenMatches++;
           }
-          if (found) matchedTokens++;
         }
 
-        if (matchedTokens !== parsed.tokens.length) continue;
+        if (matchedRequired !== effectiveRequired.length) continue;
 
-        // Score: prefer exact token matches, tighter token count, and Harvard-Oxford / arterial_sub
-        const extraTokens = Math.max(0, entry.tokens.length - parsed.tokens.length);
+        let optionalBonus = 0;
+        for (const ot of optionalTokens) {
+          const m = tokenMatchesEntry(ot, entry.tokens);
+          if (m.matched) {
+            optionalBonus += m.exact ? 6 : 3;
+          }
+        }
+
+        const extraTokens = Math.max(
+          0,
+          entry.tokens.length - (effectiveRequired.length + optionalTokens.length)
+        );
         const sourceBonus =
-          entry.source === 'harvard_oxford'
-            ? 3
-            : entry.source === 'arterial_sub'
-              ? 2
-              : 1;
+          entry.source === 'case_landmark'
+            ? 4
+            : entry.source === 'harvard_oxford'
+              ? 3
+              : entry.source === 'arterial_sub'
+                ? 2
+                : 1;
         const hemiBonus =
           parsed.hemisphere && entry.hemisphere === parsed.hemisphere ? 5 : 0;
         const score =
-          exactTokenMatches * 10 + sourceBonus + hemiBonus - extraTokens * 2;
+          exactTokenMatches * 10 +
+          optionalBonus +
+          sourceBonus +
+          hemiBonus -
+          extraTokens * 2;
 
         if (score > bestScore) {
           bestScore = score;
@@ -548,22 +894,52 @@ export class AtlasLookup {
       }
 
       if (bestEntry) {
-        return [...bestEntry.mm];
+        return {
+          ok: true,
+          coords: [...bestEntry.mm],
+          matchedName: bestEntry.name,
+          source: bestEntry.source,
+        };
       }
     }
 
-    // 6. Deep-nuclei / landmark fallback table (e.g., internal capsule, or before volumes load)
-    if (CURATED_MNI_FALLBACKS[upperKey]) {
-      return [...CURATED_MNI_FALLBACKS[upperKey]];
-    }
-    const deepKey =
-      DEEP_ALIAS_TO_FALLBACK[parsed.canonicalWithSide] ??
-      DEEP_ALIAS_TO_FALLBACK[parsed.normFull];
-    if (deepKey && CURATED_MNI_FALLBACKS[deepKey]) {
-      return [...CURATED_MNI_FALLBACKS[deepKey]];
+    // 5. On MNI152 only: deep-nuclei / landmark fallback table (e.g. internal capsule)
+    if (isMni) {
+      if (CURATED_MNI_FALLBACKS[upperKey]) {
+        return {
+          ok: true,
+          coords: [...CURATED_MNI_FALLBACKS[upperKey]],
+          matchedName: upperKey,
+          source: 'mni_curated_fallback',
+        };
+      }
+      const deepKey =
+        DEEP_ALIAS_TO_FALLBACK[parsed.canonicalWithSide] ??
+        DEEP_ALIAS_TO_FALLBACK[parsed.normFull];
+      if (deepKey && CURATED_MNI_FALLBACKS[deepKey]) {
+        return {
+          ok: true,
+          coords: [...CURATED_MNI_FALLBACKS[deepKey]],
+          matchedName: deepKey,
+          source: 'mni_curated_fallback',
+        };
+      }
     }
 
-    return null;
+    const availableSummary = this.getAvailableTargetsSummary();
+    return {
+      ok: false,
+      coords: null,
+      reason: `Target "${trimmed}" not indexed on this case; available: ${availableSummary}`,
+    };
+  }
+
+  /**
+   * Resolves a target query to [x, y, z] in the active space, or null if not found.
+   */
+  lookupTarget(query: string): MniCoord | null {
+    const res = this.resolveTarget(query);
+    return res.ok ? res.coords : null;
   }
 }
 
@@ -571,4 +947,8 @@ export const atlasLookup = new AtlasLookup();
 
 export function lookupTarget(query: string): MniCoord | null {
   return atlasLookup.lookupTarget(query);
+}
+
+export function resolveTarget(query: string): TargetLookupResult {
+  return atlasLookup.resolveTarget(query);
 }

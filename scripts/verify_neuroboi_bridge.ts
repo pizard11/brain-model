@@ -6,6 +6,9 @@
  */
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { NVImage } from '@niivue/niivue';
 import {
   AtlasLookup,
   CURATED_MNI_FALLBACKS,
@@ -21,8 +24,10 @@ import {
   calRangeToWlWw,
   detectWindowLevelUnits,
   findMatchingPresetId,
+  isCtHuOnlyPreset,
   matchWindowPreset,
   presetToBridgeWindowPreset,
+  resolveWindowPresetForUnits,
   wlWwToCalRange,
 } from '../src/utils/windowLevel.ts';
 
@@ -376,11 +381,108 @@ console.log('\nALL 6 NEURO-BOI BRIDGE MAPPING CHECKS PASSED.');
     ww: 80,
   });
 
-  // Unit detection: HU for CT/CTA, intensity for MRI/MRA/DWI/ADC
+  // Unit detection: HU strictly for CT/NCCT/CTA; intensity strictly for MRI/MRA/DWI/ADC
   assert.equal(detectWindowLevelUnits({ isMniReference: true, mniModality: 'ct_brain' }), 'HU');
+  assert.equal(detectWindowLevelUnits({ isMniReference: true, mniModality: 'ct_bone' }), 'HU');
   assert.equal(detectWindowLevelUnits({ isMniReference: true, mniModality: 'mri' }), 'intensity');
+  assert.equal(detectWindowLevelUnits({ isMniReference: true, mniModality: 'mri', unit: 'HU' }), 'intensity');
+  assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'CT', unit: 'HU' }), 'HU');
   assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'CTA', unit: 'HU' }), 'HU');
   assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'MRA', unit: 'arb' }), 'intensity');
   assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'DWI', unit: 'arb' }), 'intensity');
-  console.log('PASS 9: Window/Level WL/WW conversion, invalid ww rejection, presets & unit detection');
+  assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'ADC', unit: '10⁻³ mm²/s' }), 'intensity');
+  assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'DWI', unit: 'HU' }), 'intensity');
+
+  // Strict non-HU preset rejection guardrail
+  assert.equal(isCtHuOnlyPreset('ct_brain'), true);
+  assert.equal(isCtHuOnlyPreset('ct_bone'), true);
+  assert.equal(isCtHuOnlyPreset('cta_angio'), true);
+  assert.equal(isCtHuOnlyPreset('dwi_stroke'), false);
+
+  const dwiPresets = [
+    { id: 'dwi_stroke', label: 'DWI b1000 Stroke', calMin: 0, calMax: 582.3 },
+    { id: 'dwi_wide', label: 'DWI Wide', calMin: 0, calMax: 733.0 },
+  ];
+  const mriPresets = [
+    { id: 't1_mni', label: 'MNI152 T1 (3000–8000)', calMin: 3000, calMax: 8000 },
+  ];
+  for (const badPreset of ['ct_brain', 'ct_bone', 'cta_angio', 'ct_stroke']) {
+    const rejDwi = resolveWindowPresetForUnits(badPreset, dwiPresets, 'intensity');
+    assert.equal(rejDwi.ok, false, `Non-HU DWI must reject CT preset ${badPreset}`);
+    if (!rejDwi.ok) {
+      assert.ok(rejDwi.reason.toLowerCase().includes('non-hu'), `Expected non-HU reason, got: ${rejDwi.reason}`);
+    }
+    const rejMri = resolveWindowPresetForUnits(badPreset, mriPresets, 'intensity');
+    assert.equal(rejMri.ok, false, `Non-HU MRI must reject CT preset ${badPreset}`);
+  }
+  const okCt = resolveWindowPresetForUnits('ct_brain', ctPresets, 'HU');
+  assert.equal(okCt.ok, true, 'HU CT sequence must accept ct_brain');
+  const okDwi = resolveWindowPresetForUnits('dwi_stroke', dwiPresets, 'intensity');
+  assert.equal(okDwi.ok, true, 'Intensity DWI sequence must accept dwi_stroke');
+  console.log('PASS 9: Window/Level WL/WW conversion, invalid ww rejection, presets & strict non-HU guardrails');
+}
+
+// 10. Active-case landmarks + finding aliases + self-describing failure reason
+{
+  const islesLookup = new AtlasLookup();
+  islesLookup.reset('native');
+  islesLookup.indexLandmarks([
+    { label: 'Infarct Core (184.4 mL)', mm: [26.9, -121.1, -114.1], spaceId: 'ncct' },
+    { label: 'Acute LVO Clot Site (CTA)', mm: [20.3, -77.0, -128.7], spaceId: 'ncct' },
+  ]);
+
+  for (const q of ['infarct', 'infarct core', 'ischemic core', 'Infarct Core (184.4 mL)']) {
+    const res = islesLookup.resolveTarget(q);
+    assert.equal(res.ok, true, `Expected "${q}" to resolve on ISLES case`);
+    assert.deepEqual(res.coords, [26.9, -121.1, -114.1], `"${q}" must resolve to infarct landmark`);
+  }
+
+  for (const q of ['thrombus', 'clot', 'lvo', 'lvo clot site', 'Acute LVO Clot Site (CTA)']) {
+    const res = islesLookup.resolveTarget(q);
+    assert.equal(res.ok, true, `Expected "${q}" to resolve on ISLES case`);
+    assert.deepEqual(res.coords, [20.3, -77.0, -128.7], `"${q}" must resolve to LVO clot landmark`);
+  }
+
+  // Missing subcortical structure on native scan must fail cleanly with available targets
+  const missingCaudate = islesLookup.resolveTarget('R caudate head');
+  assert.equal(missingCaudate.ok, false, 'R caudate head must fail on native scan with no subcortical mask');
+  assert.equal(missingCaudate.coords, null);
+  assert.ok(
+    missingCaudate.reason?.includes('not indexed on this case; available:'),
+    `Expected self-describing failure reason, got: ${missingCaudate.reason}`
+  );
+  assert.ok(
+    missingCaudate.reason?.includes('Acute LVO Clot Site (CTA)'),
+    `Expected available targets list to include case landmarks, got: ${missingCaudate.reason}`
+  );
+  console.log('PASS 10: Active-case landmarks, clinical finding aliases & self-describing failure reasons');
+}
+
+// 11. Oblique 19° gantry-tilted LAS+ coordinate math regression check (ISLES'24 #0002)
+{
+  const lvoPath = path.resolve('public/data/cases/isles24-0002/lvo_mask.nii.gz');
+  if (fs.existsSync(lvoPath)) {
+    const buf = fs.readFileSync(lvoPath);
+    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    const lvoVol = await NVImage.new(ab, 'lvo_mask.nii.gz');
+    const clotMm: [number, number, number] = [20.3, -77.0, -128.7];
+
+    // With isForceSliceMM = true (used by snapToTargetMm), lands directly on the yellow thrombus voxel
+    const fracTrue = lvoVol.convertMM2Frac(clotMm, true);
+    const mmTrue = lvoVol.convertFrac2MM(fracTrue, true);
+    const voxTrue = lvoVol.mm2vox([mmTrue[0], mmTrue[1], mmTrue[2]]);
+    const valTrue = lvoVol.getValue(voxTrue[0], voxTrue[1], voxTrue[2]);
+    assert.equal(valTrue, 1, 'isForceSliceMM=true must land directly on ISLES24-0002 yellow thrombus voxel (val=1)');
+
+    // Confirm why the old mm2frac(mm) default (isForceSliceMM=false) missed on this 19° oblique scan
+    const fracFalse = lvoVol.convertMM2Frac(clotMm, false);
+    const mmFalse = lvoVol.convertFrac2MM(fracFalse, true);
+    const voxFalse = lvoVol.mm2vox([mmFalse[0], mmFalse[1], mmFalse[2]]);
+    const valFalse = lvoVol.getValue(voxFalse[0], voxFalse[1], voxFalse[2]);
+    assert.equal(valFalse, 0, 'Un-forced ortho mm2frac misses the 19° oblique thrombus voxel');
+
+    console.log('PASS 11: ISLES24-0002 19° oblique LAS+ snap math lands on yellow thrombus pixel (val=1)');
+  } else {
+    console.log('SKIP 11: public/data/cases/isles24-0002/lvo_mask.nii.gz not present locally');
+  }
 }

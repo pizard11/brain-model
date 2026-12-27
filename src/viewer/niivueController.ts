@@ -417,6 +417,9 @@ export class NiiVueController {
       targetBase.cal_min = defMin;
       targetBase.cal_max = defMax;
       this.onWindowChange?.(defMin, defMax);
+    } else {
+      targetBase.cal_min = state.calMin;
+      targetBase.cal_max = state.calMax;
     }
 
     targetBase.opacity = state.baseVisible ? state.baseOpacity : 0;
@@ -894,10 +897,22 @@ export class NiiVueController {
           atlasLookup.indexVolume(item.source, item.vol, item.labels);
         }
       }
+      if (this.activeCase?.landmarks?.length) {
+        const mniLandmarks = this.activeCase.landmarks.filter(
+          (lm) => !lm.spaceId || lm.spaceId === 'mni152'
+        );
+        atlasLookup.indexLandmarks(mniLandmarks, 'case_landmark');
+      }
       return;
     }
 
     atlasLookup.reset('native');
+    if (this.activeCase?.landmarks?.length) {
+      const spaceLandmarks = this.activeCase.landmarks.filter(
+        (lm) => !lm.spaceId || lm.spaceId === this.currentNativeSpaceId
+      );
+      atlasLookup.indexLandmarks(spaceLandmarks, 'case_landmark');
+    }
     for (const slot of this.activeNativeMaskSlots) {
       const mVol = this.nv.volumes[slot.volIndex];
       if (!mVol || !volumesHaveMatchingDims(baseVol, mVol)) continue;
@@ -1080,17 +1095,43 @@ export class NiiVueController {
    * SHARED NAVIGATION, SAMPLING & DEBUG SNAPSHOT
    * ========================================================================== */
 
-  setCrosshairMm(mm: [number, number, number]): void {
-    if (this.nv.volumes.length === 0) return;
-    this.currentCrosshairMm = [...mm];
-    const frac = this.nv.mm2frac(mm);
-    this.nv.scene.crosshairPos = [
+  /**
+   * Canonical world-mm -> RAS-texture-fraction crosshair snap helper.
+   *
+   * Passes `isForceSliceMM = true` to `nv.mm2frac` / `nv.frac2mm` so NiiVue
+   * inverts `volumes[0].matRAS` (the true NIfTI sform/qform affine in RAS voxel
+   * order) rather than `frac2mmOrtho` (the un-tilted bounding box), which
+   * otherwise shifts oblique/gantry-tilted native scans such as ISLES'24 #0002
+   * (19° `space-ncct` LAS+) off the target voxel.
+   */
+  snapToTargetMm(mm: [number, number, number]): [number, number, number] {
+    if (this.nv.volumes.length === 0) {
+      this.currentCrosshairMm = [...mm];
+      return [...this.currentCrosshairMm];
+    }
+    const frac = this.nv.mm2frac(mm, 0, true);
+    const clampedFrac: [number, number, number] = [
       Math.min(1, Math.max(0, frac[0])),
       Math.min(1, Math.max(0, frac[1])),
       Math.min(1, Math.max(0, frac[2])),
     ];
+    this.nv.scene.crosshairPos = clampedFrac;
+    const rawResolved = this.nv.frac2mm(clampedFrac, 0, true);
+    const resolvedMm: [number, number, number] =
+      rawResolved &&
+      Number.isFinite(rawResolved[0]) &&
+      Number.isFinite(rawResolved[1]) &&
+      Number.isFinite(rawResolved[2])
+        ? [Number(rawResolved[0]), Number(rawResolved[1]), Number(rawResolved[2])]
+        : [...mm];
+    this.currentCrosshairMm = resolvedMm;
     this.nv.drawScene();
-    this.emitSelectionAtMm(mm);
+    this.emitSelectionAtMm(resolvedMm);
+    return [...resolvedMm];
+  }
+
+  setCrosshairMm(mm: [number, number, number]): void {
+    this.snapToTargetMm(mm);
   }
 
   resetView(): void {
@@ -1180,14 +1221,15 @@ export class NiiVueController {
     mm: [number, number, number]
   ): number {
     const vol = this.nv.volumes[volIndex];
-    if (!vol || !vol.hdr?.dims) return 0;
+    const dims = vol?.dimsRAS ?? vol?.hdr?.dims;
+    if (!vol || !dims) return 0;
     const vox = vol.mm2vox(mm);
     const x = Math.round(vox[0]);
     const y = Math.round(vox[1]);
     const z = Math.round(vox[2]);
-    const nx = vol.hdr.dims[1];
-    const ny = vol.hdr.dims[2];
-    const nz = vol.hdr.dims[3];
+    const nx = dims[1];
+    const ny = dims[2];
+    const nz = dims[3];
     if (x < 0 || x >= nx || y < 0 || y >= ny || z < 0 || z >= nz) return 0;
     return Number(vol.getValue(x, y, z) ?? 0);
   }
