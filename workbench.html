@@ -9,16 +9,18 @@
       * { box-sizing: border-box; }
       html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0f16; color: #e6edf6; font-family: "Segoe UI", system-ui, sans-serif; font-size: 12.5px; }
       header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 42px; padding: 0 14px; background: #111824; border-bottom: 1px solid #233042; }
-      .title { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+      .title { font-weight: 600; display: flex; align-items: center; gap: 8px; flex-shrink: 0; white-space: nowrap; }
       .pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(56,189,248,0.14); color: #7dd3fc; }
-      .controls { display: flex; align-items: center; gap: 10px; }
-      .seg { display: inline-flex; background: #0d141e; border: 1px solid #233042; border-radius: 6px; padding: 2px; gap: 2px; }
+      .controls { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .seg { display: inline-flex; flex-shrink: 0; white-space: nowrap; background: #0d141e; border: 1px solid #233042; border-radius: 6px; padding: 2px; gap: 2px; }
       .seg button { appearance: none; border: 0; border-radius: 4px; background: transparent; color: #9cb0c9; font-size: 11.5px; font-weight: 600; padding: 4px 10px; cursor: pointer; }
       .seg button.active { background: rgba(56,189,248,0.18); color: #bae6fd; }
-      .status { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: #9cb0c9; }
+      .status { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: #9cb0c9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
       .panes { display: grid; grid-template-columns: 1fr 1fr; height: calc(100vh - 42px); background: #233042; gap: 2px; }
       .panes.brain-collapsed { grid-template-columns: 1fr; gap: 0; }
       .panes.brain-collapsed #brain-pane-wrap { display: none; }
+      .panes.boi-collapsed { grid-template-columns: 1fr; gap: 0; }
+      .panes.boi-collapsed #pane-boi { display: none; }
       .seg.hidden { display: none; }
       .pane-wrap { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; }
       .mystery-shield { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(10, 15, 22, 0.92); backdrop-filter: blur(8px); text-align: center; }
@@ -38,6 +40,11 @@
         <div class="seg" id="phase-seg" role="group" aria-label="Clinical time phase">
           <button type="button" id="btn-acute">Acute (Shock)</button>
           <button type="button" id="btn-chronic" class="active">Chronic</button>
+        </div>
+        <div class="seg" id="layout-seg" role="group" aria-label="Workbench layout">
+          <button type="button" id="btn-layout-scan" data-layout="scan" aria-pressed="false" title="Maximize brain scan pane">Scan</button>
+          <button type="button" id="btn-layout-split" data-layout="split" class="active" aria-pressed="true" title="Side-by-side split view">Split</button>
+          <button type="button" id="btn-layout-patient" data-layout="patient" aria-pressed="false" title="Hide brain scan and maximize patient pane">Patient</button>
         </div>
       </div>
     </header>
@@ -74,8 +81,11 @@
         'setClot',
         'setBrainClot',
       ]);
+      const LAYOUT_STORAGE_KEY = 'neuroatlas-workbench-layout';
+      const VALID_LAYOUTS = new Set(['scan', 'split', 'patient']);
       const panesEl = document.getElementById('panes');
       const phaseSegEl = document.getElementById('phase-seg');
+      const layoutButtons = Array.from(document.querySelectorAll('#layout-seg [data-layout]'));
       const brainFrame = document.getElementById('pane-brain');
       const boiFrame = document.getElementById('pane-boi');
       const mysteryShieldEl = document.getElementById('brain-mystery-shield');
@@ -86,10 +96,75 @@
       let phase = 'chronic';
       let mysteryActive = false;
       let mysteryRevealImaging = false;
+      let userLayout = 'split';
+      try {
+        const storedLayout = window.localStorage.getItem(LAYOUT_STORAGE_KEY);
+        if (storedLayout && VALID_LAYOUTS.has(storedLayout)) {
+          userLayout = storedLayout;
+        }
+      } catch {
+        // Ignore storage errors in restricted contexts
+      }
+      let activeLayout = userLayout;
       let lastSyncText = 'Ready · drop a clot on the left';
       let lastVessel = null;
       let lastSyncMsg = null;
       let lastBrainStateMsg = null;
+
+      function triggerPaneResize() {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            window.dispatchEvent(new Event('resize'));
+            try {
+              brainFrame.contentWindow?.dispatchEvent(new Event('resize'));
+            } catch {
+              // Ignore cross-origin frame access errors
+            }
+            try {
+              boiFrame.contentWindow?.dispatchEvent(new Event('resize'));
+            } catch {
+              // Ignore cross-origin frame access errors; browser handles native iframe resize
+            }
+          });
+        });
+      }
+
+      function syncLayoutButtons() {
+        const layoutLocked = mysteryActive && !mysteryRevealImaging;
+        for (const btn of layoutButtons) {
+          const isActive = btn.dataset.layout === activeLayout;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-pressed', String(isActive));
+          btn.disabled = layoutLocked;
+        }
+      }
+
+      function applyLayout(nextLayout, { persist = false } = {}) {
+        if (!VALID_LAYOUTS.has(nextLayout)) return;
+        activeLayout = nextLayout;
+        if (persist && !mysteryActive) {
+          userLayout = nextLayout;
+          try {
+            window.localStorage.setItem(LAYOUT_STORAGE_KEY, nextLayout);
+          } catch {
+            // Ignore storage errors in restricted contexts
+          }
+        }
+        panesEl?.classList.toggle('brain-collapsed', activeLayout === 'patient');
+        panesEl?.classList.toggle('boi-collapsed', activeLayout === 'scan');
+        syncLayoutButtons();
+        triggerPaneResize();
+      }
+
+      for (const btn of layoutButtons) {
+        btn.addEventListener('click', () => {
+          if (mysteryActive && !mysteryRevealImaging) return;
+          const next = btn.dataset.layout;
+          if (next) applyLayout(next, { persist: !mysteryActive });
+        });
+      }
+
+      applyLayout(userLayout, { persist: false });
 
       function postBrainBlindMode(enabled) {
         brainFrame.contentWindow?.postMessage(
@@ -104,9 +179,21 @@
       }
 
       function updateMysteryUi(active, revealImaging = false) {
+        const wasMystery = mysteryActive;
+        const prevReveal = mysteryRevealImaging;
         mysteryActive = active;
         mysteryRevealImaging = Boolean(active && revealImaging);
-        panesEl?.classList.toggle('brain-collapsed', active && !mysteryRevealImaging);
+        if (active) {
+          if (!wasMystery || mysteryRevealImaging !== prevReveal) {
+            applyLayout(mysteryRevealImaging ? 'split' : 'patient', { persist: false });
+          } else {
+            syncLayoutButtons();
+          }
+        } else if (wasMystery) {
+          applyLayout(userLayout, { persist: false });
+        } else {
+          syncLayoutButtons();
+        }
         mysteryShieldEl?.classList.add('hidden');
         btnAcute.disabled = active;
         btnChronic.disabled = active;
@@ -243,11 +330,13 @@
 
       brainFrame.addEventListener('load', () => {
         if (mysteryActive) postBrainBlindMode(true);
+        triggerPaneResize();
       });
 
       boiFrame.addEventListener('load', () => {
         if (lastSyncMsg) boiFrame.contentWindow?.postMessage(lastSyncMsg, boiTargetOrigin);
         if (lastBrainStateMsg) boiFrame.contentWindow?.postMessage(lastBrainStateMsg, boiTargetOrigin);
+        triggerPaneResize();
       });
     </script>
   </body>

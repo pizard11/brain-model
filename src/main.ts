@@ -1677,13 +1677,25 @@ async function bootstrap(): Promise<void> {
   };
 
   let resizeRaf = 0;
-  window.addEventListener('resize', () => {
+  const scheduleCanvasResize = () => {
     if (resizeRaf) return;
     resizeRaf = requestAnimationFrame(() => {
       resizeRaf = 0;
       controller.resize();
     });
-  });
+  };
+  window.addEventListener('resize', scheduleCanvasResize);
+  if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
+    const canvasWrapObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
+          scheduleCanvasResize();
+          break;
+        }
+      }
+    });
+    canvasWrapObserver.observe(canvas.parentElement);
+  }
 
   const openCase = async (
     caseEntry: CaseEntry

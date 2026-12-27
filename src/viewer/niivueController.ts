@@ -62,6 +62,7 @@ interface WlDragSession {
 export class NiiVueController {
   private nv: Niivue;
   private attached = false;
+  private canvasEl: HTMLCanvasElement | null = null;
 
   // MNI152 metadata & LUTs (lazy-populated when Row 0 is opened)
   private meta: AtlasMetadata | null = null;
@@ -180,6 +181,7 @@ export class NiiVueController {
   }
 
   async ensureAttached(canvas: HTMLCanvasElement): Promise<void> {
+    this.canvasEl = canvas;
     if (this.attached) {
       this.nv.resizeListener();
       return;
@@ -790,9 +792,17 @@ export class NiiVueController {
 
   resize(): void {
     if (!this.attached) return;
+    if (this.canvasEl && (this.canvasEl.clientWidth === 0 || this.canvasEl.clientHeight === 0)) {
+      return;
+    }
     this.nv.resizeListener();
     requestAnimationFrame(() => {
-      if (this.attached) this.nv.resizeListener();
+      if (
+        this.attached &&
+        (!this.canvasEl || (this.canvasEl.clientWidth > 0 && this.canvasEl.clientHeight > 0))
+      ) {
+        this.nv.resizeListener();
+      }
     });
   }
 

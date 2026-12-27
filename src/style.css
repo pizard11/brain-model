@@ -660,6 +660,10 @@ body,
   flex-wrap: wrap;
 }
 
+.is-embedded .topbar-controls {
+  flex-wrap: wrap;
+}
+
 .is-embedded .brand .subtitle,
 .is-embedded .wl-pill,
 .is-embedded .status-attr {
