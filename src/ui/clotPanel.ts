@@ -88,7 +88,10 @@ const STATUS_STYLE: Record<
   absent: { stroke: '#475569', dash: '2 4', opacity: 0.45 },
 };
 
-function buildDropdownOptions(selected: VesselId | null): string {
+function buildDropdownOptions(
+  selected: VesselId | null,
+  vesselStatus: Record<VesselId, VesselFlowStatus>
+): string {
   const groups: Array<
     'Anterior (Left)' | 'Anterior (Right)' | 'Circle of Willis' | 'Posterior'
   > = ['Anterior (Left)', 'Anterior (Right)', 'Circle of Willis', 'Posterior'];
@@ -101,7 +104,8 @@ function buildDropdownOptions(selected: VesselId | null): string {
     html += `<optgroup label="${grp}">`;
     for (const id of items) {
       const m = VESSEL_SEGMENTS[id];
-      html += `<option value="${id}" ${selected === id ? 'selected' : ''}>${m.shortLabel} — ${m.name}</option>`;
+      const isAbsent = vesselStatus[id] === 'absent';
+      html += `<option value="${id}" ${selected === id && !isAbsent ? 'selected' : ''} ${isAbsent ? 'disabled' : ''}>${m.shortLabel} — ${m.name}${isAbsent ? ' (Absent)' : ''}</option>`;
     }
     html += '</optgroup>';
   }
@@ -168,11 +172,20 @@ export class ClotPanel {
   }
 
   private emitVariant(key: keyof CoWVariants, checked: boolean): void {
+    const nextVariants: CoWVariants = {
+      ...this.config.variants,
+      [key]: checked,
+    };
+    const occ = this.config.occludedVessel;
+    const becomesAbsent =
+      (nextVariants.leftFetalPCA && occ === 'L_P1') ||
+      (nextVariants.rightFetalPCA && occ === 'R_P1') ||
+      (nextVariants.absentACom && occ === 'ACOM') ||
+      (nextVariants.absentLPCom && occ === 'L_PCOM') ||
+      (nextVariants.absentRPCom && occ === 'R_PCOM');
     this.emit({
-      variants: {
-        ...this.config.variants,
-        [key]: checked,
-      },
+      occludedVessel: becomesAbsent ? null : occ,
+      variants: nextVariants,
     });
   }
 
@@ -186,12 +199,19 @@ export class ClotPanel {
     const paths = SVG_SEGMENTS.map((seg) => {
       const status = this.result.vesselStatus[seg.id];
       const st = STATUS_STYLE[status];
-      const isOccluded = this.config.occludedVessel === seg.id;
+      const isAbsent = status === 'absent';
+      const isOccluded = !isAbsent && this.config.occludedVessel === seg.id;
       const meta = VESSEL_SEGMENTS[seg.id];
       const dashAttr = st.dash ? `stroke-dasharray="${st.dash}"` : '';
+      const ariaLabel = isAbsent
+        ? `${meta.name} (Congenitally absent under active variant)`
+        : `Drop thrombus on ${meta.name}`;
+      const titleText = isAbsent
+        ? `${meta.name} (Congenitally absent under active variant)`
+        : `${meta.name} (${status}) — Click to ${isOccluded ? 'clear' : 'drop thrombus'}`;
       return `
-        <g class="cow-seg ${isOccluded ? 'is-occluded' : ''}" data-vessel="${seg.id}" role="button" tabindex="0" aria-label="Drop thrombus on ${meta.name}">
-          <title>${meta.name} (${status}) — Click to ${isOccluded ? 'clear' : 'drop thrombus'}</title>
+        <g class="cow-seg ${isOccluded ? 'is-occluded' : ''} ${isAbsent ? 'is-absent' : ''}" data-vessel="${seg.id}" role="button" tabindex="${isAbsent ? '-1' : '0'}" aria-disabled="${isAbsent ? 'true' : 'false'}" aria-label="${ariaLabel}">
+          <title>${titleText}</title>
           <path d="${seg.d}" fill="none" stroke="transparent" stroke-width="13" stroke-linecap="round" />
           <path
             d="${seg.d}"
@@ -268,7 +288,7 @@ export class ClotPanel {
         </div>
         <label class="field-label" for="sel-vessel">Occluded segment</label>
         <select id="sel-vessel" class="select-input">
-          ${buildDropdownOptions(this.config.occludedVessel)}
+          ${buildDropdownOptions(this.config.occludedVessel, this.result.vesselStatus)}
         </select>
         ${
           this.bridge && !isEmbedded
@@ -336,6 +356,7 @@ export class ClotPanel {
       const id = g.dataset.vessel as VesselId | undefined;
       if (!id) return;
       const toggle = () => {
+        if (this.result.vesselStatus[id] === 'absent') return;
         this.emit({
           occludedVessel: this.config.occludedVessel === id ? null : id,
         });

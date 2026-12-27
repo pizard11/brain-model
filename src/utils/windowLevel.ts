@@ -1,6 +1,11 @@
 import type { BaseModality, SequenceKey, WindowLevelPreset } from '../types';
 
-export type WindowLevelUnits = 'HU' | 'intensity';
+export type WindowLevelUnits =
+  | 'HU'
+  | 'intensity'
+  | 'mm²/s'
+  | '10⁻³ mm²/s'
+  | '10⁻⁶ mm²/s';
 
 export interface BridgeWindowPreset {
   id: string;
@@ -57,6 +62,9 @@ export function isCtHuOnlyPreset(rawPreset: unknown): boolean {
 
 export function roundWlNumber(n: number): number {
   if (!Number.isFinite(n)) return 0;
+  const abs = Math.abs(n);
+  if (abs === 0) return 0;
+  if (abs < 0.05) return Number(n.toPrecision(4));
   return Math.round(n * 1000) / 1000;
 }
 
@@ -95,7 +103,7 @@ export function calRangeToWlWw(
   const wl = 0.5 * (calMin + calMax);
   return {
     wl: roundWlNumber(wl),
-    ww: roundWlNumber(ww),
+    ww: calMax > calMin ? Math.max(1e-7, roundWlNumber(ww)) : 0,
   };
 }
 
@@ -202,10 +210,13 @@ export function findMatchingPresetId(
   calMax: number,
   presets: WindowLevelPreset[]
 ): string | undefined {
-  const match = presets.find(
-    (p) =>
-      Math.abs(p.calMin - calMin) < 1e-2 && Math.abs(p.calMax - calMax) < 1e-2
-  );
+  const match = presets.find((p) => {
+    const eps = Math.min(
+      1e-2,
+      Math.max(1e-6, Math.abs(p.calMax - p.calMin) * 1e-3)
+    );
+    return Math.abs(p.calMin - calMin) < eps && Math.abs(p.calMax - calMax) < eps;
+  });
   return match?.id;
 }
 
@@ -220,11 +231,21 @@ export function detectWindowLevelUnits(info: {
       ? 'HU'
       : 'intensity';
   }
+  if (info.nativeSequence === 'ADC') {
+    const trimmed = info.unit?.trim();
+    if (
+      trimmed === 'mm²/s' ||
+      trimmed === '10⁻³ mm²/s' ||
+      trimmed === '10⁻⁶ mm²/s'
+    ) {
+      return trimmed;
+    }
+    return 'intensity';
+  }
   if (
     info.nativeSequence === 'T1' ||
     info.nativeSequence === 'MRA' ||
-    info.nativeSequence === 'DWI' ||
-    info.nativeSequence === 'ADC'
+    info.nativeSequence === 'DWI'
   ) {
     return 'intensity';
   }

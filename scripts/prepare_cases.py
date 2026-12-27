@@ -351,15 +351,15 @@ def inspect_nifti_file(
         ).tolist()
         info.update(
             {
-                "min": round(float(np.min(finite)), 3) if len(finite) else 0.0,
-                "max": round(float(np.max(finite)), 3) if len(finite) else 1.0,
-                "p1": round(float(p1), 3),
-                "p10": round(float(p10), 3),
-                "p50": round(float(p50), 3),
-                "p98": round(float(p98), 3),
-                "p99": round(float(p99), 3),
-                "p995": round(float(p995), 3),
-                "p998": round(float(p998), 3),
+                "min": round(float(np.min(finite)), 6) if len(finite) else 0.0,
+                "max": round(float(np.max(finite)), 6) if len(finite) else 1.0,
+                "p1": round(float(p1), 6),
+                "p10": round(float(p10), 6),
+                "p50": round(float(p50), 6),
+                "p98": round(float(p98), 6),
+                "p99": round(float(p99), 6),
+                "p995": round(float(p995), 6),
+                "p998": round(float(p998), 6),
                 "center_mm": center_mm,
             }
         )
@@ -400,6 +400,12 @@ def compute_wl_presets(modality: str, stats: dict[str, Any]) -> list[dict[str, A
         ]
     if modality == "ADC":
         p98 = float(stats.get("p98", 2.5))
+        if p98 < 0.05:
+            # Units: raw mm^2/s (normal brain ~0.00075-0.0009, infarct core <0.00055)
+            return [
+                {"id": "adc_quant", "label": "ADC Map (0.00015–0.0024)", "calMin": 0.00015, "calMax": 0.0024},
+                {"id": "adc_core", "label": "Core Contrast (0.00025–0.0015)", "calMin": 0.00025, "calMax": 0.0015},
+            ]
         if p98 <= 15.0:
             # Units: 10^-3 mm^2/s (normal brain ~0.75-0.9, infarct core <0.55)
             return [
@@ -1069,7 +1075,11 @@ def build_and_validate_manifest() -> dict[str, Any]:
                         "label": "ADC",
                         "url": adc_info["url"],
                         "spaceId": "ncct",
-                        "unit": "10⁻³ mm²/s",
+                        "unit": (
+                            "mm²/s"
+                            if float(adc_info.get("p98", 2.5)) < 0.05
+                            else ("10⁻³ mm²/s" if float(adc_info.get("p98", 2.5)) <= 15.0 else "10⁻⁶ mm²/s")
+                        ),
                         "description": f"Follow-up Apparent Diffusion Coefficient (ADC) co-registered to NCCT ({ct_info['axcodes']}+)",
                         "presets": compute_wl_presets("ADC", adc_info),
                     },

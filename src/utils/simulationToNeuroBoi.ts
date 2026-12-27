@@ -442,12 +442,12 @@ export function mapSimulationToNeuroBoi(
     handledInfCerebR = true;
   }
 
-  // PCA P1 / Midbrain perforators -> Weber Syndrome
-  if (vessels.has('L_P1')) {
+  // PCA P1 / Midbrain perforators -> Weber Syndrome (only if P1 territory is actually infarcted)
+  if (vessels.has('L_P1') && subs.has(21)) {
     pushWeber('left');
     handledBrainstemL = true;
   }
-  if (vessels.has('R_P1')) {
+  if (vessels.has('R_P1') && subs.has(22)) {
     pushWeber('right');
     handledBrainstemR = true;
   }

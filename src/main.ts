@@ -300,6 +300,7 @@ declare global {
 function fmtShortWl(calMin: number, calMax: number): string {
   const fmt = (n: number) => {
     const a = Math.abs(n);
+    if (a > 0 && a < 0.05) return n.toFixed(5);
     if (a > 0 && a < 10) return n.toFixed(2);
     if (a < 100) return n.toFixed(1);
     return String(Math.round(n));
@@ -384,7 +385,17 @@ async function bootstrap(): Promise<void> {
   let activeSetMniTab: ((tab: 'layers' | 'clot') => void) | null = null;
   let activeSwitchNativeSequence: ((nextSeq: SequenceKey) => Promise<void>) | null = null;
   let lastActionResult: ActionResult | null = null;
+  let suppressIntermediateBroadcastDepth = 0;
+  let nativeSeqReqId = 0;
   let commandQueue: Promise<void> = Promise.resolve();
+  const enqueueViewerTask = <T>(fn: () => Promise<T>): Promise<T> => {
+    const run = commandQueue.then(fn, fn);
+    commandQueue = run.then(
+      () => undefined,
+      (err) => console.error('[brain-model] viewer task error:', err)
+    );
+    return run;
+  };
   let neuroBoiTimePhase: NeuroBoiTimePhase = 'chronic';
   let neuroBoiPopup: Window | null = null;
 
@@ -631,6 +642,7 @@ async function bootstrap(): Promise<void> {
       version?: unknown;
       type?: unknown;
       timePhase?: unknown;
+      fromNeuroBoi?: unknown;
       action?: {
         type?: unknown;
         caseId?: unknown;
@@ -678,7 +690,11 @@ async function bootstrap(): Promise<void> {
           neuroBoiTimePhase
         );
       }
-      pushLiveSyncToNeuroBoi();
+      if (d.fromNeuroBoi === true) {
+        broadcastBrainState();
+      } else {
+        pushLiveSyncToNeuroBoi();
+      }
       return;
     }
 
@@ -779,14 +795,22 @@ async function bootstrap(): Promise<void> {
           broadcastBrainState();
           return;
         }
-        const res = await openCase(match);
-        lastActionResult = res.ok
-          ? { ok: true, action: resultAction }
-          : {
-              ok: false,
-              action: resultAction,
-              reason: res.error ?? `Failed to load case "${match.id}"`,
-            };
+        suppressIntermediateBroadcastDepth += 1;
+        try {
+          const res = await openCase(match);
+          lastActionResult = res.ok
+            ? { ok: true, action: resultAction }
+            : {
+                ok: false,
+                action: resultAction,
+                reason: res.error ?? `Failed to load case "${match.id}"`,
+              };
+        } finally {
+          suppressIntermediateBroadcastDepth = Math.max(
+            0,
+            suppressIntermediateBroadcastDepth - 1
+          );
+        }
         broadcastBrainState();
         return;
       }
@@ -966,8 +990,26 @@ async function bootstrap(): Promise<void> {
         }
 
         if (!activeCase.isMniReference && matched.nativeSequence && activeSwitchNativeSequence) {
-          lastActionResult = { ok: true, action: resultAction };
-          await activeSwitchNativeSequence(matched.nativeSequence);
+          suppressIntermediateBroadcastDepth += 1;
+          try {
+            await activeSwitchNativeSequence(matched.nativeSequence);
+            lastActionResult = { ok: true, action: resultAction };
+          } catch (err) {
+            lastActionResult = {
+              ok: false,
+              action: resultAction,
+              reason:
+                err instanceof Error
+                  ? err.message
+                  : `Failed to switch sequence to "${matched.nativeSequence}"`,
+            };
+          } finally {
+            suppressIntermediateBroadcastDepth = Math.max(
+              0,
+              suppressIntermediateBroadcastDepth - 1
+            );
+          }
+          broadcastBrainState();
           return;
         }
 
@@ -1395,13 +1437,14 @@ async function bootstrap(): Promise<void> {
       activeLayerPanel.updateWindowReadout(calMin, calMax);
     } else if (activeCase && !activeCase.isMniReference && activeNativePanel && activeNativeState) {
       const seqSpec = activeCase.sequences[activeNativeState.activeSequence];
-      const matchedPreset = seqSpec?.presets.find(
-        (p) =>
-          Math.abs(p.calMin - calMin) < 1e-2 && Math.abs(p.calMax - calMax) < 1e-2
+      const matchedPresetId = findMatchingPresetId(
+        calMin,
+        calMax,
+        seqSpec?.presets ?? []
       );
       activeNativeState.calMin = calMin;
       activeNativeState.calMax = calMax;
-      activeNativeState.activePresetId = matchedPreset?.id ?? 'custom';
+      activeNativeState.activePresetId = matchedPresetId ?? 'custom';
       activeNativePanel.updateWindowOnly(
         calMin,
         calMax,
@@ -1456,7 +1499,7 @@ async function bootstrap(): Promise<void> {
           : 'Left-click/drag to snap crosshair · Right-click/drag 2D slice for live Window/Level.';
     }
 
-    if (activeCase) {
+    if (activeCase && suppressIntermediateBroadcastDepth === 0) {
       broadcastBrainState();
     }
   };
@@ -1526,11 +1569,17 @@ async function bootstrap(): Promise<void> {
 
   btnToggleLeft?.addEventListener('click', () => {
     leftCollapsed = !leftCollapsed;
+    if (!leftCollapsed && window.innerWidth <= 860) {
+      rightCollapsed = true;
+    }
     syncSidebarLayout(true);
   });
 
   btnToggleRight?.addEventListener('click', () => {
     rightCollapsed = !rightCollapsed;
+    if (!rightCollapsed && window.innerWidth <= 860) {
+      leftCollapsed = true;
+    }
     syncSidebarLayout(true);
   });
 
@@ -1799,6 +1848,7 @@ async function bootstrap(): Promise<void> {
     };
 
     const selectNativeSequence = async (nextSeq: SequenceKey) => {
+      const reqId = ++nativeSeqReqId;
       const nextSpec = caseEntry.sequences[nextSeq];
       if (!nextSpec) return;
       const firstPreset = nextSpec.presets[0] ?? {
@@ -1816,17 +1866,20 @@ async function bootstrap(): Promise<void> {
       activeNativePanel?.updateState({ ...nState }, true);
       setLoading(true, `Switching to ${nextSpec.label}…`);
       try {
+        if (reqId !== nativeSeqReqId || activeCase?.id !== caseEntry.id) return;
         await controller.switchNativeSequence(nextSeq, nState, (msg) =>
           setLoading(true, msg)
         );
       } finally {
-        setLoading(false);
+        if (reqId === nativeSeqReqId) setLoading(false);
       }
     };
     activeSwitchNativeSequence = selectNativeSequence;
 
     activeNativePanel = new NativeCasePanel(paneNative, caseEntry, nState, {
-      onSelectSequence: selectNativeSequence,
+      onSelectSequence: (nextSeq) => {
+        void enqueueViewerTask(() => selectNativeSequence(nextSeq));
+      },
       onSelectPreset: (preset) => applyPresetToViewer(preset),
       onResetWindow: () => {
         const curSpec = caseEntry.sequences[nState.activeSequence];
@@ -1871,11 +1924,11 @@ async function bootstrap(): Promise<void> {
 
   // Render Case-Picker landing page
   new CasePicker(pickerView, manifest, readiness, (entry) => {
-    void openCase(entry);
+    void enqueueViewerTask(() => openCase(entry));
   });
 
   btnBackCases?.addEventListener('click', () => {
-    void backToCases();
+    void enqueueViewerTask(() => backToCases());
   });
 
   btnConvention?.addEventListener('click', () => {
@@ -1897,6 +1950,9 @@ async function bootstrap(): Promise<void> {
       activeNativeState.convention = convention;
       controller.setConvention(convention === 'radiological');
     }
+    if (activeCase) {
+      broadcastBrainState();
+    }
   });
 
   btnReset?.addEventListener('click', () => controller.resetView());
@@ -1913,7 +1969,7 @@ async function bootstrap(): Promise<void> {
     if (e.key === 'r' || e.key === 'R') {
       controller.resetView();
     } else if (e.key === 'Escape') {
-      void backToCases();
+      void enqueueViewerTask(() => backToCases());
     }
   });
 

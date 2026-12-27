@@ -22,8 +22,17 @@ function rgbCss(color: [number, number, number]): string {
 function formatIntensity(val: number | null, unit: string): string {
   if (val === null || !Number.isFinite(val)) return '—';
   if (unit === 'HU') return `${Math.round(val)} HU`;
-  if (unit.includes('mm²/s')) return `${val.toFixed(2)} ${unit}`;
-  return Math.abs(val) < 10 && val !== 0 ? val.toFixed(2) : String(Math.round(val));
+  const abs = Math.abs(val);
+  const formatted =
+    abs > 0 && abs < 0.05
+      ? val.toFixed(5)
+      : abs >= 100
+        ? String(Math.round(val))
+        : abs < 10 && val !== 0
+          ? val.toFixed(2)
+          : String(Math.round(val));
+  if (unit.includes('mm²/s')) return `${formatted} ${unit}`;
+  return formatted;
 }
 
 function findMatchingPearl(

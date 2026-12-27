@@ -1590,20 +1590,20 @@
           "label": "ADC",
           "url": "/data/cases/isles24-0005/adc.nii.gz",
           "spaceId": "ncct",
-          "unit": "10\u207b\u00b3 mm\u00b2/s",
+          "unit": "mm\u00b2/s",
           "description": "Follow-up Apparent Diffusion Coefficient (ADC) co-registered to NCCT (LAS+)",
           "presets": [
             {
               "id": "adc_quant",
-              "label": "ADC Map (0.15\u20132.4)",
-              "calMin": 0.15,
-              "calMax": 2.4
+              "label": "ADC Map (0.00015\u20130.0024)",
+              "calMin": 0.00015,
+              "calMax": 0.0024
             },
             {
               "id": "adc_core",
-              "label": "Core Contrast (0.25\u20131.5)",
-              "calMin": 0.25,
-              "calMax": 1.5
+              "label": "Core Contrast (0.00025\u20130.0015)",
+              "calMin": 0.00025,
+              "calMax": 0.0015
             }
           ]
         }
@@ -1876,20 +1876,20 @@
           "label": "ADC",
           "url": "/data/cases/isles24-0002/adc.nii.gz",
           "spaceId": "ncct",
-          "unit": "10\u207b\u00b3 mm\u00b2/s",
+          "unit": "mm\u00b2/s",
           "description": "Follow-up Apparent Diffusion Coefficient (ADC) co-registered to NCCT (LAS+)",
           "presets": [
             {
               "id": "adc_quant",
-              "label": "ADC Map (0.15\u20132.4)",
-              "calMin": 0.15,
-              "calMax": 2.4
+              "label": "ADC Map (0.00015\u20130.0024)",
+              "calMin": 0.00015,
+              "calMax": 0.0024
             },
             {
               "id": "adc_core",
-              "label": "Core Contrast (0.25\u20131.5)",
-              "calMin": 0.25,
-              "calMax": 1.5
+              "label": "Core Contrast (0.00025\u20130.0015)",
+              "calMin": 0.00025,
+              "calMax": 0.0015
             }
           ]
         }

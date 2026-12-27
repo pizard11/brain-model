@@ -28,6 +28,7 @@ import {
   matchWindowPreset,
   presetToBridgeWindowPreset,
   resolveWindowPresetForUnits,
+  roundWlNumber,
   wlWwToCalRange,
 } from '../src/utils/windowLevel.ts';
 
@@ -381,7 +382,7 @@ console.log('\nALL 6 NEURO-BOI BRIDGE MAPPING CHECKS PASSED.');
     ww: 80,
   });
 
-  // Unit detection: HU strictly for CT/NCCT/CTA; intensity strictly for MRI/MRA/DWI/ADC
+  // Unit detection: HU strictly for CT/NCCT/CTA; quantitative units preserved for ADC; intensity for MRI/MRA/DWI
   assert.equal(detectWindowLevelUnits({ isMniReference: true, mniModality: 'ct_brain' }), 'HU');
   assert.equal(detectWindowLevelUnits({ isMniReference: true, mniModality: 'ct_bone' }), 'HU');
   assert.equal(detectWindowLevelUnits({ isMniReference: true, mniModality: 'mri' }), 'intensity');
@@ -390,8 +391,20 @@ console.log('\nALL 6 NEURO-BOI BRIDGE MAPPING CHECKS PASSED.');
   assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'CTA', unit: 'HU' }), 'HU');
   assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'MRA', unit: 'arb' }), 'intensity');
   assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'DWI', unit: 'arb' }), 'intensity');
-  assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'ADC', unit: '10⁻³ mm²/s' }), 'intensity');
+  assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'ADC', unit: '10⁻³ mm²/s' }), '10⁻³ mm²/s');
+  assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'ADC', unit: 'mm²/s' }), 'mm²/s');
   assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'DWI', unit: 'HU' }), 'intensity');
+
+  // Sub-0.05 precision W/L rounding and raw mm²/s ADC preset matching
+  assert.equal(roundWlNumber(0.0004), 0.0004);
+  assert.equal(roundWlNumber(0.001275), 0.001275);
+  assert.deepEqual(calRangeToWlWw(0.00015, 0.0024), { wl: 0.001275, ww: 0.00225 });
+  const rawAdcPresets = [
+    { id: 'adc_quant', label: 'ADC Map (0.00015–0.0024)', calMin: 0.00015, calMax: 0.0024 },
+    { id: 'adc_core', label: 'Core Contrast (0.00025–0.0015)', calMin: 0.00025, calMax: 0.0015 },
+  ];
+  assert.equal(findMatchingPresetId(0.00015, 0.0024, rawAdcPresets), 'adc_quant');
+  assert.equal(findMatchingPresetId(0.00025, 0.0015, rawAdcPresets), 'adc_core');
 
   // Strict non-HU preset rejection guardrail
   assert.equal(isCtHuOnlyPreset('ct_brain'), true);
@@ -485,4 +498,156 @@ console.log('\nALL 6 NEURO-BOI BRIDGE MAPPING CHECKS PASSED.');
   } else {
     console.log('SKIP 11: public/data/cases/isles24-0002/lvo_mask.nii.gz not present locally');
   }
+}
+
+// 12. Harvard-Oxford neuroanatomy/eponym/Brodmann aliases & FEF gating
+{
+  const atlasesJson = JSON.parse(
+    fs.readFileSync(path.resolve('public/data/atlases.json'), 'utf8')
+  ) as {
+    harvardOxford: Array<{
+      id: number;
+      code: string;
+      name: string;
+      hemisphere?: 'L' | 'R' | 'Midline' | 'Bilateral';
+      color: [number, number, number];
+    }>;
+  };
+
+  const nx = 16;
+  const ny = 16;
+  const nz = 1;
+  const img = new Uint8Array(nx * ny * nz);
+  const affine = [
+    [-1, 0, 0, 90],
+    [0, 1, 0, -126],
+    [0, 0, 1, -72],
+    [0, 0, 0, 1],
+  ];
+  for (let i = 0; i < atlasesJson.harvardOxford.length; i++) {
+    img[i] = atlasesJson.harvardOxford[i].id;
+  }
+
+  const hoLookup = new AtlasLookup();
+  hoLookup.reset('mni152');
+  hoLookup.indexVolume(
+    'harvard_oxford',
+    { img, hdr: { dims: [3, nx, ny, nz], affine } },
+    atlasesJson.harvardOxford
+  );
+
+  const expectHo = (query: string, expectedName: string) => {
+    const res = hoLookup.resolveTarget(query);
+    assert.equal(res.ok, true, `Expected "${query}" to resolve`);
+    assert.equal(res.source, 'harvard_oxford', `Expected "${query}" from harvard_oxford, got ${res.source}`);
+    assert.equal(res.matchedName, expectedName, `Query "${query}" -> expected "${expectedName}", got "${res.matchedName}"`);
+  };
+
+  // Broca / BA 44 / BA 45 + pars opercularis
+  for (const q of ['broca', 'brocas', "broca's area", 'ba 44', 'ba 45']) {
+    expectHo(q, 'Left Inferior Frontal Gyrus pars triangularis');
+  }
+  expectHo('pars opercularis', 'Left Inferior Frontal Gyrus pars opercularis');
+  expectHo('right pars opercularis', 'Right Inferior Frontal Gyrus pars opercularis');
+
+  // Wernicke / BA 22 -> posterior division (never anterior division)
+  for (const q of ['wernicke', 'wernickes', "wernicke's area", 'ba 22']) {
+    expectHo(q, 'Left Superior Temporal Gyrus posterior division');
+  }
+
+  // Motor cortex / BA 4 (respecting L/R)
+  for (const q of ['motor cortex', 'primary motor', 'motor strip', 'ba 4']) {
+    expectHo(q, 'Left Precentral Gyrus');
+  }
+  for (const q of ['right motor cortex', 'R BA 4']) {
+    expectHo(q, 'Right Precentral Gyrus');
+  }
+
+  // Sensory cortex / BA 1-3 (respecting L/R)
+  for (const q of ['sensory cortex', 'primary sensory', 'somatosensory', 'ba 1-3']) {
+    expectHo(q, 'Left Postcentral Gyrus');
+  }
+  for (const q of ['R sensory cortex', 'right ba 1-3']) {
+    expectHo(q, 'Right Postcentral Gyrus');
+  }
+
+  // Visual cortex / calcarine / BA 17 (respecting L/R)
+  for (const q of ['visual cortex', 'primary visual', 'calcarine', 'ba 17']) {
+    expectHo(q, 'Left Intracalcarine Cortex');
+  }
+  for (const q of ['right visual cortex', 'R BA 17']) {
+    expectHo(q, 'Right Intracalcarine Cortex');
+  }
+
+  // Auditory cortex / Heschl / A1 (respecting L/R; R A1 remains Circle of Willis vessel)
+  for (const q of ['auditory cortex', 'heschl', "heschl's gyrus", 'a1']) {
+    expectHo(q, "Left Heschl's Gyrus (includes H1 and H2)");
+  }
+  for (const q of ['right auditory cortex', 'right heschl', 'right a1 cortex']) {
+    expectHo(q, "Right Heschl's Gyrus (includes H1 and H2)");
+  }
+  const vesselRA1 = hoLookup.resolveTarget('R A1');
+  assert.equal(vesselRA1.ok, true);
+  assert.equal(vesselRA1.source, 'mni_curated_fallback');
+  assert.deepEqual(vesselRA1.coords, CURATED_MNI_FALLBACKS.R_A1);
+
+  // SMA / Supplementary motor
+  for (const q of ['sma', 'supplementary motor']) {
+    expectHo(q, 'Left Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)');
+  }
+  for (const q of ['right sma', 'right supplementary motor']) {
+    expectHo(q, 'Right Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)');
+  }
+
+  // Supramarginal / BA 40 -> posterior division (never anterior division)
+  for (const q of ['supramarginal', 'ba 40']) {
+    expectHo(q, 'Left Supramarginal Gyrus posterior division');
+  }
+  for (const q of ['right supramarginal', 'R BA 40']) {
+    expectHo(q, 'Right Supramarginal Gyrus posterior division');
+  }
+
+  // Angular gyrus / BA 39
+  for (const q of ['angular gyrus', 'ba 39']) {
+    expectHo(q, 'Left Angular Gyrus');
+  }
+  for (const q of ['right angular gyrus', 'R BA 39']) {
+    expectHo(q, 'Right Angular Gyrus');
+  }
+
+  // Verify each distinct label produced a unique coordinate
+  const uniqueNames = new Set(atlasesJson.harvardOxford.map((l) => l.name));
+  assert.equal(hoLookup.getDynamicEntryCount(), uniqueNames.size);
+
+  // FEF / frontal eye field / BA 8 (MNI152 curated coordinates)
+  for (const q of ['fef', 'L FEF', 'frontal eye field', 'ba 8']) {
+    const res = hoLookup.resolveTarget(q);
+    assert.equal(res.ok, true, `Expected "${q}" to resolve`);
+    assert.equal(res.source, 'mni_curated_fallback');
+    assert.deepEqual(res.coords, [-30, -4, 52], `"${q}" must map to L_FEF [-30, -4, 52]`);
+  }
+  for (const q of ['R FEF', 'right frontal eye field', 'R BA 8']) {
+    const res = hoLookup.resolveTarget(q);
+    assert.equal(res.ok, true, `Expected "${q}" to resolve`);
+    assert.equal(res.source, 'mni_curated_fallback');
+    assert.deepEqual(res.coords, [30, -4, 52], `"${q}" must map to R_FEF [30, -4, 52]`);
+  }
+
+  // Native-space gating: none of the MNI aliases or FEF fallbacks may leak into native space
+  const nativeAliasLookup = new AtlasLookup();
+  nativeAliasLookup.reset('native');
+  for (const q of ['fef', 'frontal eye field', 'ba 8', 'broca', 'wernicke', 'motor cortex']) {
+    const res = nativeAliasLookup.resolveTarget(q);
+    assert.equal(res.ok, false, `Native mode must reject "${q}"`);
+    assert.equal(res.coords, null);
+  }
+
+  console.log('PASS 12: Harvard-Oxford clinical/eponym/Brodmann aliases, FEF MNI coordinates & native gating');
+}
+
+// 13. Absent L_P1 (no infarcted sub-ID 21) must not emit Weber syndrome
+{
+  const res = mapSimulationToNeuroBoi(['L_P1'], [], 'chronic');
+  assert.equal(res.state.lesions.length, 0, 'L_P1 without sub-ID 21 must emit 0 lesions');
+  console.log('PASS 13: L_P1 without sub-ID 21 emits 0 lesions (no Weber)');
 }

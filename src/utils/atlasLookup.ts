@@ -95,6 +95,8 @@ export const CURATED_MNI_FALLBACKS: Record<string, MniCoord> = {
   R_CEREBELLUM: [24, -60, -34],
   BROCA: [-50, 18, 12],
   WERNICKE: [-56, -40, 12],
+  L_FEF: [-30, -4, 52],
+  R_FEF: [30, -4, 52],
 };
 
 /**
@@ -226,6 +228,203 @@ const DEEP_ALIAS_TO_FALLBACK: Record<string, string> = {
   'wernickes area': 'WERNICKE',
   'left wernicke': 'WERNICKE',
 };
+
+interface HarvardOxfordAliasTarget {
+  targets: string[];
+  defaultHemisphere?: 'L' | 'R';
+}
+
+const BROCA_ALIAS: HarvardOxfordAliasTarget = {
+  targets: ['inferior frontal gyrus pars triangularis'],
+  defaultHemisphere: 'L',
+};
+
+const PARS_OPERCULARIS_ALIAS: HarvardOxfordAliasTarget = {
+  targets: ['inferior frontal gyrus pars opercularis'],
+  defaultHemisphere: 'L',
+};
+
+const WERNICKE_ALIAS: HarvardOxfordAliasTarget = {
+  targets: ['superior temporal gyrus posterior division'],
+  defaultHemisphere: 'L',
+};
+
+const MOTOR_CORTEX_ALIAS: HarvardOxfordAliasTarget = {
+  targets: ['precentral gyrus'],
+  defaultHemisphere: 'L',
+};
+
+const SENSORY_CORTEX_ALIAS: HarvardOxfordAliasTarget = {
+  targets: ['postcentral gyrus'],
+  defaultHemisphere: 'L',
+};
+
+const VISUAL_CORTEX_ALIAS: HarvardOxfordAliasTarget = {
+  targets: ['intracalcarine cortex'],
+  defaultHemisphere: 'L',
+};
+
+const AUDITORY_CORTEX_ALIAS: HarvardOxfordAliasTarget = {
+  targets: ['heschls gyrus includes h1 and h2', 'heschls gyrus'],
+  defaultHemisphere: 'L',
+};
+
+const SMA_ALIAS: HarvardOxfordAliasTarget = {
+  targets: [
+    'juxtapositional lobule cortex formerly supplementary motor cortex',
+    'juxtapositional lobule cortex',
+  ],
+  defaultHemisphere: 'L',
+};
+
+const SUPRAMARGINAL_ALIAS: HarvardOxfordAliasTarget = {
+  targets: ['supramarginal gyrus posterior division'],
+  defaultHemisphere: 'L',
+};
+
+const ANGULAR_GYRUS_ALIAS: HarvardOxfordAliasTarget = {
+  targets: ['angular gyrus'],
+  defaultHemisphere: 'L',
+};
+
+/**
+ * Curated clinical/eponym/Brodmann aliases mapped to exact Harvard-Oxford
+ * normalized label cores in MNI152 space. Prevents ambiguous hits such as
+ * anterior divisions or Frontal Pole during fuzzy token matching.
+ *
+ * Note: Sided vessel shortcuts ('l a1', 'r a1', 'left a1', 'right a1') remain
+ * in VESSEL_ALIAS_TO_KEY so Circle of Willis ACA A1 lookups stay intact; bare
+ * 'a1' and 'left/right a1 cortex' fall through Step 1 to Heschl's Gyrus.
+ */
+const HARVARD_OXFORD_CLINICAL_ALIASES: Record<string, HarvardOxfordAliasTarget> = {
+  // Broca / BA 44 / BA 45 -> Inferior Frontal Gyrus, pars triangularis
+  broca: BROCA_ALIAS,
+  brocas: BROCA_ALIAS,
+  'broca area': BROCA_ALIAS,
+  'brocas area': BROCA_ALIAS,
+  'ba 44': BROCA_ALIAS,
+  ba44: BROCA_ALIAS,
+  'ba 45': BROCA_ALIAS,
+  ba45: BROCA_ALIAS,
+  'ba 44 45': BROCA_ALIAS,
+  'brodmann 44': BROCA_ALIAS,
+  'brodmann 45': BROCA_ALIAS,
+  'pars triangularis': BROCA_ALIAS,
+  'ifg pars triangularis': BROCA_ALIAS,
+
+  // Pars opercularis -> Inferior Frontal Gyrus, pars opercularis
+  'pars opercularis': PARS_OPERCULARIS_ALIAS,
+  'ifg pars opercularis': PARS_OPERCULARIS_ALIAS,
+  'broca pars opercularis': PARS_OPERCULARIS_ALIAS,
+  'brocas pars opercularis': PARS_OPERCULARIS_ALIAS,
+
+  // Wernicke / BA 22 -> Superior Temporal Gyrus, posterior division
+  wernicke: WERNICKE_ALIAS,
+  wernickes: WERNICKE_ALIAS,
+  'wernicke area': WERNICKE_ALIAS,
+  'wernickes area': WERNICKE_ALIAS,
+  'ba 22': WERNICKE_ALIAS,
+  ba22: WERNICKE_ALIAS,
+  'brodmann 22': WERNICKE_ALIAS,
+
+  // Primary motor cortex / BA 4 -> Precentral Gyrus
+  'motor cortex': MOTOR_CORTEX_ALIAS,
+  'primary motor': MOTOR_CORTEX_ALIAS,
+  'primary motor cortex': MOTOR_CORTEX_ALIAS,
+  'motor strip': MOTOR_CORTEX_ALIAS,
+  'primary motor strip': MOTOR_CORTEX_ALIAS,
+  'm1 cortex': MOTOR_CORTEX_ALIAS,
+  'ba 4': MOTOR_CORTEX_ALIAS,
+  ba4: MOTOR_CORTEX_ALIAS,
+  'brodmann 4': MOTOR_CORTEX_ALIAS,
+
+  // Primary sensory cortex / BA 1-3 -> Postcentral Gyrus
+  'sensory cortex': SENSORY_CORTEX_ALIAS,
+  'primary sensory': SENSORY_CORTEX_ALIAS,
+  'primary sensory cortex': SENSORY_CORTEX_ALIAS,
+  somatosensory: SENSORY_CORTEX_ALIAS,
+  'somatosensory cortex': SENSORY_CORTEX_ALIAS,
+  'primary somatosensory': SENSORY_CORTEX_ALIAS,
+  'primary somatosensory cortex': SENSORY_CORTEX_ALIAS,
+  'sensory strip': SENSORY_CORTEX_ALIAS,
+  s1: SENSORY_CORTEX_ALIAS,
+  's1 cortex': SENSORY_CORTEX_ALIAS,
+  'ba 1 3': SENSORY_CORTEX_ALIAS,
+  'ba1 3': SENSORY_CORTEX_ALIAS,
+  'ba 1 2 3': SENSORY_CORTEX_ALIAS,
+  'ba 3 1 2': SENSORY_CORTEX_ALIAS,
+  'ba 1': SENSORY_CORTEX_ALIAS,
+  'ba 2': SENSORY_CORTEX_ALIAS,
+  'ba 3': SENSORY_CORTEX_ALIAS,
+  ba1: SENSORY_CORTEX_ALIAS,
+  ba2: SENSORY_CORTEX_ALIAS,
+  ba3: SENSORY_CORTEX_ALIAS,
+  'brodmann 1 3': SENSORY_CORTEX_ALIAS,
+
+  // Primary visual cortex / calcarine / BA 17 -> Intracalcarine Cortex
+  'visual cortex': VISUAL_CORTEX_ALIAS,
+  'primary visual': VISUAL_CORTEX_ALIAS,
+  'primary visual cortex': VISUAL_CORTEX_ALIAS,
+  calcarine: VISUAL_CORTEX_ALIAS,
+  'calcarine cortex': VISUAL_CORTEX_ALIAS,
+  'calcarine sulcus': VISUAL_CORTEX_ALIAS,
+  'striate cortex': VISUAL_CORTEX_ALIAS,
+  v1: VISUAL_CORTEX_ALIAS,
+  'v1 cortex': VISUAL_CORTEX_ALIAS,
+  'ba 17': VISUAL_CORTEX_ALIAS,
+  ba17: VISUAL_CORTEX_ALIAS,
+  'brodmann 17': VISUAL_CORTEX_ALIAS,
+
+  // Primary auditory cortex / Heschl / A1 -> Heschl's Gyrus
+  'auditory cortex': AUDITORY_CORTEX_ALIAS,
+  'primary auditory': AUDITORY_CORTEX_ALIAS,
+  'primary auditory cortex': AUDITORY_CORTEX_ALIAS,
+  heschl: AUDITORY_CORTEX_ALIAS,
+  heschls: AUDITORY_CORTEX_ALIAS,
+  'heschl gyrus': AUDITORY_CORTEX_ALIAS,
+  'heschls gyrus': AUDITORY_CORTEX_ALIAS,
+  a1: AUDITORY_CORTEX_ALIAS,
+  'a1 cortex': AUDITORY_CORTEX_ALIAS,
+  'ba 41': AUDITORY_CORTEX_ALIAS,
+  'ba 42': AUDITORY_CORTEX_ALIAS,
+  'ba 41 42': AUDITORY_CORTEX_ALIAS,
+
+  // SMA / Supplementary motor -> Juxtapositional Lobule Cortex
+  sma: SMA_ALIAS,
+  'supplementary motor': SMA_ALIAS,
+  'supplementary motor area': SMA_ALIAS,
+  'supplementary motor cortex': SMA_ALIAS,
+  'juxtapositional lobule': SMA_ALIAS,
+  'juxtapositional lobule cortex': SMA_ALIAS,
+
+  // Supramarginal / BA 40 -> Supramarginal Gyrus, posterior division
+  supramarginal: SUPRAMARGINAL_ALIAS,
+  'supramarginal gyrus': SUPRAMARGINAL_ALIAS,
+  smg: SUPRAMARGINAL_ALIAS,
+  'ba 40': SUPRAMARGINAL_ALIAS,
+  ba40: SUPRAMARGINAL_ALIAS,
+  'brodmann 40': SUPRAMARGINAL_ALIAS,
+
+  // Angular gyrus / BA 39 -> Angular Gyrus
+  angular: ANGULAR_GYRUS_ALIAS,
+  'angular gyrus': ANGULAR_GYRUS_ALIAS,
+  'ba 39': ANGULAR_GYRUS_ALIAS,
+  ba39: ANGULAR_GYRUS_ALIAS,
+  'brodmann 39': ANGULAR_GYRUS_ALIAS,
+};
+
+/**
+ * Curated Frontal Eye Field (BA 8) alias cores, strictly gated to
+ * coordSpace === 'mni152'.
+ */
+const FEF_ALIAS_CORES = new Set([
+  'fef',
+  'frontal eye field',
+  'frontal eye fields',
+  'ba 8',
+  'ba8',
+  'brodmann 8',
+]);
 
 /**
  * Light anatomical token expansions used when matching queries against
@@ -771,7 +970,9 @@ export class AtlasLookup {
         upperKey.endsWith('_PALLIDUM') ||
         upperKey.endsWith('_HIPPOCAMPUS') ||
         upperKey.endsWith('_AMYGDALA') ||
-        upperKey === 'BRAINSTEM';
+        upperKey === 'BRAINSTEM' ||
+        upperKey === 'BROCA' ||
+        upperKey === 'WERNICKE';
 
       if (!isDynamicDeepKey && CURATED_MNI_FALLBACKS[upperKey]) {
         return {
@@ -819,6 +1020,42 @@ export class AtlasLookup {
         matchedName: exactDynamic.name,
         source: exactDynamic.source,
       };
+    }
+
+    // 3.5. On MNI152 only: curated neuroanatomy/eponym/Brodmann aliases for
+    // exact Harvard-Oxford gyrus divisions and FEF (BA 8) coordinates
+    if (isMni) {
+      if (FEF_ALIAS_CORES.has(parsed.core)) {
+        const fefKey = parsed.hemisphere === 'R' ? 'R_FEF' : 'L_FEF';
+        return {
+          ok: true,
+          coords: [...CURATED_MNI_FALLBACKS[fefKey]],
+          matchedName: fefKey,
+          source: 'mni_curated_fallback',
+        };
+      }
+
+      const hoAlias = HARVARD_OXFORD_CLINICAL_ALIASES[parsed.core];
+      if (hoAlias) {
+        const side = parsed.hemisphere ?? hoAlias.defaultHemisphere ?? 'L';
+        const sideWord = side === 'R' ? 'right' : 'left';
+        for (const targetCore of hoAlias.targets) {
+          const exactKey = `${sideWord} ${targetCore}`;
+          const hit =
+            this.byNormName.get(exactKey) ??
+            this.dynamicEntries.find(
+              (e) => e.hemisphere === side && e.normName.startsWith(exactKey)
+            );
+          if (hit) {
+            return {
+              ok: true,
+              coords: [...hit.mm],
+              matchedName: hit.name,
+              source: hit.source,
+            };
+          }
+        }
+      }
     }
 
     // 4. Fuzzy token-subset match across dynamic entries of the active case

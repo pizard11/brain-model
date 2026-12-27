@@ -9,6 +9,7 @@ import {
 } from '@niivue/niivue';
 import { DATA_PATHS } from '../data/loader';
 import { atlasLookup, volumesHaveMatchingDims } from '../utils/atlasLookup';
+import { roundWlNumber } from '../utils/windowLevel';
 import type {
   AtlasLabel,
   AtlasMetadata,
@@ -108,6 +109,7 @@ export class NiiVueController {
   private nativeBaseCache = new Map<SequenceKey, NVImage>();
   private nativeMaskCache = new Map<string, NVImage>();
   private activeNativeMaskSlots: LoadedNativeMaskSlot[] = [];
+  private fullDataRangeCache = new WeakMap<NVImage, [number, number]>();
 
   // Smooth right-click-drag Window/Level state (pointermove + requestAnimationFrame)
   private wlDrag: WlDragSession | null = null;
@@ -134,6 +136,7 @@ export class NiiVueController {
       crosshairColor: [0.22, 0.74, 0.97, 0.9],
       crosshairWidth: 0.75,
       isRadiologicalConvention: true,
+      isSliceMM: true,
       isColorbar: false,
       isResizeCanvas: true,
       isNearestInterpolation: true,
@@ -630,8 +633,12 @@ export class NiiVueController {
   applyNativeState(state: NativeCaseState): void {
     if (!this.activeCase || this.isMniMode || this.nv.volumes.length === 0) return;
     const base = this.nv.volumes[0];
-    base.cal_min = state.calMin;
-    base.cal_max = state.calMax;
+    if (Number.isFinite(state.calMin) && Number.isFinite(state.calMax)) {
+      const safeMin = Math.min(state.calMin, state.calMax);
+      const safeMax = Math.max(state.calMin, state.calMax, safeMin + 1e-6);
+      base.cal_min = safeMin;
+      base.cal_max = safeMax;
+    }
     base.opacity = state.baseVisible ? state.baseOpacity : 0;
     this.applyNativeOverlaysAndConvention(state);
     this.nv.updateGLVolume();
@@ -639,15 +646,44 @@ export class NiiVueController {
 
   setBaseWindow(calMin: number, calMax: number, forceGLUpdate = false): void {
     if (this.nv.volumes.length === 0) return;
+    if (!Number.isFinite(calMin) || !Number.isFinite(calMax)) return;
+    const safeMin = Math.min(calMin, calMax);
+    const safeMax = Math.max(calMin, calMax, safeMin + 1e-6);
     const base = this.nv.volumes[0];
-    base.cal_min = calMin;
-    base.cal_max = calMax;
+    base.cal_min = safeMin;
+    base.cal_max = safeMax;
     if (forceGLUpdate) {
       this.nv.updateGLVolume();
     } else {
       this.refreshBaseLayerFast(base);
     }
-    this.onWindowChange?.(calMin, calMax);
+    this.onWindowChange?.(safeMin, safeMax);
+  }
+
+  private computeTrueVolumeRange(vol: NVImage): [number, number] | null {
+    const cached = this.fullDataRangeCache.get(vol);
+    if (cached) return cached;
+    const img = vol.img;
+    if (!img || img.length === 0) return null;
+    const slope =
+      vol.hdr && Number.isFinite(vol.hdr.scl_slope) && vol.hdr.scl_slope !== 0
+        ? vol.hdr.scl_slope
+        : 1;
+    const inter =
+      vol.hdr && Number.isFinite(vol.hdr.scl_inter) ? vol.hdr.scl_inter : 0;
+    let mn = Infinity;
+    let mx = -Infinity;
+    for (let i = 0; i < img.length; i++) {
+      const v = img[i] * slope + inter;
+      if (Number.isFinite(v)) {
+        if (v < mn) mn = v;
+        if (v > mx) mx = v;
+      }
+    }
+    if (!Number.isFinite(mn) || !Number.isFinite(mx)) return null;
+    const range: [number, number] = [mn, mx];
+    this.fullDataRangeCache.set(vol, range);
+    return range;
   }
 
   getBaseVolumeWindowInfo(): {
@@ -667,18 +703,21 @@ export class NiiVueController {
         ? base.cal_max
         : 100;
 
+    const trueRange = this.computeTrueVolumeRange(base);
     let minVal: number =
-      typeof base.global_min === 'number' && Number.isFinite(base.global_min)
+      trueRange?.[0] ??
+      (typeof base.global_min === 'number' && Number.isFinite(base.global_min)
         ? base.global_min
         : typeof base.robust_min === 'number' && Number.isFinite(base.robust_min)
           ? base.robust_min
-          : calMin;
+          : calMin);
     let maxVal: number =
-      typeof base.global_max === 'number' && Number.isFinite(base.global_max)
+      trueRange?.[1] ??
+      (typeof base.global_max === 'number' && Number.isFinite(base.global_max)
         ? base.global_max
         : typeof base.robust_max === 'number' && Number.isFinite(base.robust_max)
           ? base.robust_max
-          : calMax;
+          : calMax);
 
     if (maxVal < minVal) {
       const tmp = minVal;
@@ -689,17 +728,13 @@ export class NiiVueController {
     return {
       calMin,
       calMax,
-      dataRange: [
-        Math.round(minVal * 1000) / 1000,
-        Math.round(maxVal * 1000) / 1000,
-      ],
+      dataRange: [roundWlNumber(minVal), roundWlNumber(maxVal)],
     };
   }
 
   setConvention(wantRadiological: boolean): void {
     if (this.nv.opts.isRadiologicalConvention !== wantRadiological) {
       this.nv.setRadiologicalConvention(wantRadiological);
-      this.nv.drawScene();
     }
   }
 

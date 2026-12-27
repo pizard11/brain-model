@@ -122,7 +122,21 @@ function hasNone(set: Set<number>, ids: number[], label: string): void {
     variants: { ...DEFAULT_COW_VARIANTS, absentLPCom: true, absentRPCom: true },
   });
   hasAll(noPcoms.infarctedSubIds, [17, 18, 19, 20, 25, 26, 27, 28, 29, 30], 'BASILAR absent PComs');
-  console.log('PASS 9: BASILAR toggles bilateral P2 infarct with absent PComs');
+
+  const noLPcom = simulateOcclusion({
+    occludedVessel: 'BASILAR',
+    variants: { ...DEFAULT_COW_VARIANTS, absentLPCom: true },
+  });
+  hasAll(noLPcom.infarctedSubIds, [17, 19, 25, 26, 27, 28, 29, 30], 'BASILAR absentLPCom infarcts L P2');
+  hasNone(noLPcom.infarctedSubIds, [18, 20], 'BASILAR absentLPCom spares R P2');
+
+  const noRPcom = simulateOcclusion({
+    occludedVessel: 'BASILAR',
+    variants: { ...DEFAULT_COW_VARIANTS, absentRPCom: true },
+  });
+  hasAll(noRPcom.infarctedSubIds, [18, 20, 25, 26, 27, 28, 29, 30], 'BASILAR absentRPCom infarcts R P2');
+  hasNone(noRPcom.infarctedSubIds, [17, 19], 'BASILAR absentRPCom spares L P2');
+  console.log('PASS 9: BASILAR toggles unilateral/bilateral P2 infarct with absent PComs');
 }
 
 // 10. L_VERT clot spares basilar and infarcts L PICA (29)
@@ -136,4 +150,16 @@ function hasNone(set: Set<number>, ids: number[], label: string): void {
   console.log('PASS 10: L_VERT spares basilar and infarcts L PICA (29)');
 }
 
-console.log('\nALL 10 ARTERIAL GRAPH CHECKS PASSED.');
+// 11. Congenitally absent vessel (e.g. L_P1 + leftFetalPCA) cannot be occluded
+{
+  const r = simulateOcclusion({
+    occludedVessel: 'L_P1',
+    variants: { ...DEFAULT_COW_VARIANTS, leftFetalPCA: true },
+  });
+  assert.equal(r.isActive, false, 'L_P1 + leftFetalPCA must be inactive');
+  assert.equal(r.infarctedSubIds.size, 0, 'L_P1 + leftFetalPCA must not infarct');
+  assert.equal(r.vesselStatus.L_P1, 'absent', 'L_P1 must stay absent');
+  console.log('PASS 11: L_P1 + leftFetalPCA -> absent guard (no infarct)');
+}
+
+console.log('\nALL 11 ARTERIAL GRAPH CHECKS PASSED.');

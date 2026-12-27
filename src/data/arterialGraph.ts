@@ -817,6 +817,31 @@ export function simulateOcclusion(config: SimulationConfig): SimulationResult {
   const sparedByCollateralSubIds = new Set<number>();
   const sparedNotes: string[] = [];
 
+  if (occludedVessel && absent.has(occludedVessel)) {
+    const meta = VESSEL_SEGMENTS[occludedVessel];
+    warnings.push(
+      `${meta.name} is congenitally absent under the active anatomic variant — no occlusion modeled.`
+    );
+    return {
+      isActive: false,
+      occludedVessel: null,
+      vesselStatus,
+      infarctedSubIds,
+      atRiskSubIds,
+      sparedByCollateralSubIds,
+      infarctedLabels: [],
+      atRiskLabels: [],
+      sparedNotes,
+      syndromeTitle: `${meta.name} — Congenitally Absent`,
+      syndromeSummary:
+        'This segment is congenitally absent under the active Circle of Willis variant, so an occlusion cannot be modeled on it.',
+      keyDeficits: ['No infarct modeled — select a patent vessel segment instead.'],
+      mechanismNote:
+        'Select a patent arterial segment or disable the variant that removes this segment.',
+      variantWarnings: warnings,
+    };
+  }
+
   if (occludedVessel) {
     vesselStatus[occludedVessel] = 'occluded';
   }
@@ -934,9 +959,10 @@ export function simulateOcclusion(config: SimulationConfig): SimulationResult {
     }
     for (const side of ['L', 'R'] as const) {
       const p2: VesselId = side === 'L' ? 'L_P2' : 'R_P2';
-      const p2Node: JunctionId = side === 'L' ? 'L_P1_P2' : 'R_P1_P2';
       const pcom: VesselId = side === 'L' ? 'L_PCOM' : 'R_PCOM';
-      if (fullNodes.has(p2Node)) {
+      const icaNode: JunctionId = side === 'L' ? 'L_ICA_TERM' : 'R_ICA_TERM';
+      const pcomRescues = !absent.has(pcom) && fullNodes.has(icaNode);
+      if (pcomRescues) {
         markTerritories(p2, 'spared', 'collateral');
         vesselStatus[pcom] = 'collateral';
         sparedNotes.push(`${sideWord(side)} PCA (P2) spared via patent ${sideWord(side)} PCom`);

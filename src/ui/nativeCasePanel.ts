@@ -30,6 +30,7 @@ function pct(val: number): string {
 
 function fmtNum(val: number): string {
   const abs = Math.abs(val);
+  if (abs > 0 && abs < 0.05) return val.toFixed(5);
   if (abs > 0 && abs < 10) return val.toFixed(2);
   if (abs < 100) return val.toFixed(1);
   return String(Math.round(val));
@@ -42,7 +43,7 @@ export function formatWindowLevelSummary(
 ): string {
   const ww = Math.max(0, calMax - calMin);
   const wl = 0.5 * (calMin + calMax);
-  const u = unit === 'HU' ? ' HU' : '';
+  const u = unit && unit !== 'arb' && unit !== 'intensity' ? ` ${unit}` : '';
   return `WL ${fmtNum(wl)} / WW ${fmtNum(ww)}${u} (${fmtNum(calMin)}..${fmtNum(calMax)})`;
 }
 
