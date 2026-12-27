@@ -40,13 +40,26 @@ import {
   NativeCasePanel,
 } from './ui/nativeCasePanel';
 import { PearlCard } from './ui/pearlCard';
-import { lookupTarget } from './utils/atlasLookup';
+import {
+  atlasLookup,
+  resolveTarget,
+  type CoordSpace,
+} from './utils/atlasLookup';
 import {
   DEFAULT_NEURO_BOI_URL,
   buildNeuroBoiUrl,
   mapSimulationToNeuroBoi,
   type NeuroBoiTimePhase,
 } from './utils/simulationToNeuroBoi';
+import {
+  calRangeToWlWw,
+  detectWindowLevelUnits,
+  findMatchingPresetId,
+  matchWindowPreset,
+  presetToBridgeWindowPreset,
+  wlWwToCalRange,
+  type BridgeWindowLevelState,
+} from './utils/windowLevel';
 import {
   NiiVueController,
   type BrainSliceLayout,
@@ -88,19 +101,128 @@ function resolveCowVariantKey(raw: string): keyof CoWVariants | undefined {
   return COW_VARIANT_KEYS.find((k) => k.toLowerCase() === norm);
 }
 
-function resolveModality(raw: unknown): BaseModality | undefined {
-  if (typeof raw !== 'string') return undefined;
-  const norm = raw.trim().toLowerCase();
-  if (norm === 'mri_t1' || norm === 'mri' || norm === 't1') return 'mri';
-  if (norm === 'ct_brain' || norm === 'ct') return 'ct_brain';
-  if (norm === 'ct_bone' || norm === 'bone') return 'ct_bone';
-  return undefined;
+interface AvailableModalityOption {
+  id: string;
+  label: string;
+  mniModality?: BaseModality;
+  nativeSequence?: SequenceKey;
+}
+
+interface ActionResult {
+  ok: boolean;
+  action: string;
+  reason?: string;
 }
 
 function formatBridgeModality(
   mod: BaseModality
 ): 'mri_t1' | 'ct_brain' | 'ct_bone' {
   return mod === 'mri' ? 'mri_t1' : mod;
+}
+
+function formatNativeSequenceId(seqKey: SequenceKey, label: string): string {
+  const lbl = label.toLowerCase();
+  if (seqKey === 'MRA' && lbl.includes('tof')) return 'tof_mra';
+  return seqKey.toLowerCase();
+}
+
+function buildAvailableModalities(
+  caseEntry: CaseEntry | null,
+  mniState: LayerState | null
+): AvailableModalityOption[] {
+  if (!caseEntry) return [];
+  if (caseEntry.isMniReference) {
+    const list: AvailableModalityOption[] = [
+      { id: 'mri_t1', label: 'MRI (T1)', mniModality: 'mri' },
+    ];
+    if (mniState?.ctAvailable) {
+      list.push(
+        { id: 'ct_brain', label: 'CT Brain', mniModality: 'ct_brain' },
+        { id: 'ct_bone', label: 'CT Bone', mniModality: 'ct_bone' }
+      );
+    }
+    return list;
+  }
+
+  const out: AvailableModalityOption[] = [];
+  for (const [key, spec] of Object.entries(caseEntry.sequences)) {
+    if (!spec) continue;
+    const seqKey = key as SequenceKey;
+    out.push({
+      id: formatNativeSequenceId(seqKey, spec.label),
+      label: spec.label,
+      nativeSequence: seqKey,
+    });
+  }
+  return out;
+}
+
+function resolveAvailableModality(
+  raw: unknown,
+  options: AvailableModalityOption[]
+): AvailableModalityOption | null {
+  if (typeof raw !== 'string' || options.length === 0) return null;
+  const norm = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+  const normSpace = norm.replace(/_/g, ' ');
+  if (!norm) return null;
+
+  // 1. Exact match on canonical id, sequence key, or label
+  for (const opt of options) {
+    const idNorm = opt.id.toLowerCase();
+    const lblNorm = opt.label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '');
+    const seqNorm = opt.nativeSequence?.toLowerCase();
+    if (norm === idNorm || norm === lblNorm || (seqNorm && norm === seqNorm)) {
+      return opt;
+    }
+  }
+
+  // 2. Light generic family matching against the active case's actual options
+  const findByPred = (pred: (o: AvailableModalityOption) => boolean) =>
+    options.find(pred) ?? null;
+
+  if (norm === 'mri' || norm === 't1' || norm === 'mri_t1') {
+    return (
+      findByPred((o) => o.id === 'mri_t1' || o.id === 't1') ??
+      findByPred((o) => o.id.includes('mri') || o.id.includes('mra'))
+    );
+  }
+  if (norm === 'mra' || norm === 'tof' || norm === 'tof_mra' || normSpace === 'tof mra') {
+    return findByPred((o) => o.id.includes('mra') || o.label.toLowerCase().includes('mra'));
+  }
+  if (norm === 'ct') {
+    return (
+      findByPred((o) => o.id === 'ct_brain' || o.id === 'ct') ??
+      findByPred((o) => o.id === 'cta' || o.id.startsWith('ct'))
+    );
+  }
+  if (norm === 'ct_brain' || norm === 'brain') {
+    return findByPred((o) => o.id === 'ct_brain' || o.id === 'ct');
+  }
+  if (norm === 'ct_bone' || norm === 'bone') {
+    return findByPred((o) => o.id === 'ct_bone');
+  }
+  if (norm === 'cta' || norm === 'angio' || norm === 'ct_angio') {
+    return findByPred((o) => o.id === 'cta' || o.label.toLowerCase().includes('cta'));
+  }
+  if (norm === 'dwi' || norm === 'diffusion') {
+    return findByPred((o) => o.id === 'dwi');
+  }
+  if (norm === 'adc') {
+    return findByPred((o) => o.id === 'adc');
+  }
+
+  // 3. Substring fallback on id/label
+  return findByPred(
+    (o) =>
+      o.id.toLowerCase().includes(norm) ||
+      o.label.toLowerCase().includes(normSpace)
+  );
 }
 
 function resolveSliceLayout(raw: unknown): BrainSliceLayout | undefined {
@@ -220,6 +342,9 @@ async function bootstrap(): Promise<void> {
   let activeSimResult: SimulationResult | null = null;
   let activeNativeState: NativeCaseState | null = null;
   let activeSetMniTab: ((tab: 'layers' | 'clot') => void) | null = null;
+  let activeSwitchNativeSequence: ((nextSeq: SequenceKey) => Promise<void>) | null = null;
+  let lastActionResult: ActionResult | null = null;
+  let commandQueue: Promise<void> = Promise.resolve();
   let neuroBoiTimePhase: NeuroBoiTimePhase = 'chronic';
   let neuroBoiPopup: Window | null = null;
 
@@ -246,43 +371,129 @@ async function bootstrap(): Promise<void> {
     };
   };
 
+  const getActiveVolumePresets = (): WindowLevelPreset[] => {
+    if (!activeCase) return [];
+    if (activeCase.isMniReference) {
+      const seqKey: SequenceKey =
+        activeMniState?.baseModality === 'mri' ? 'T1' : 'CT';
+      return activeCase.sequences[seqKey]?.presets ?? [];
+    }
+    if (!activeNativeState) return [];
+    return activeCase.sequences[activeNativeState.activeSequence]?.presets ?? [];
+  };
+
   const buildBrainStatePayload = () => {
-    const occludedVessels: VesselId[] = activeSimConfig?.occludedVessel
-      ? [activeSimConfig.occludedVessel]
-      : [];
-    const collateralVessels: VesselId[] = activeSimResult
-      ? ALL_VESSEL_IDS.filter(
-          (id) => activeSimResult!.vesselStatus[id] === 'collateral'
-        )
-      : [];
-    const infarctedSubIds: number[] = activeSimResult
-      ? Array.from(activeSimResult.infarctedSubIds).sort((a, b) => a - b)
-      : [];
-    const modality = formatBridgeModality(activeMniState?.baseModality ?? 'mri');
+    const coordSpace: CoordSpace = activeCase?.isMniReference ? 'mni152' : 'native';
+    const availableOpts = buildAvailableModalities(activeCase, activeMniState);
+    const availableModalities = availableOpts.map(({ id, label }) => ({ id, label }));
+
+    let modality: string | null = null;
+    if (activeCase?.isMniReference) {
+      modality = formatBridgeModality(activeMniState?.baseModality ?? 'mri');
+    } else if (activeCase && activeNativeState) {
+      const seqSpec = activeCase.sequences[activeNativeState.activeSequence];
+      modality = formatNativeSequenceId(
+        activeNativeState.activeSequence,
+        seqSpec?.label ?? activeNativeState.activeSequence
+      );
+    }
+
+    const activePresets = getActiveVolumePresets();
+    const availableWindowPresets = activePresets.map(presetToBridgeWindowPreset);
+
+    const volWin = controller.getBaseVolumeWindowInfo();
+    let windowLevel: BridgeWindowLevelState | null = null;
+    if (activeCase && volWin) {
+      const { wl, ww } = calRangeToWlWw(volWin.calMin, volWin.calMax);
+      const seqKey: SequenceKey | undefined = activeCase.isMniReference
+        ? activeMniState?.baseModality === 'mri'
+          ? 'T1'
+          : 'CT'
+        : activeNativeState?.activeSequence;
+      const units = detectWindowLevelUnits({
+        unit: seqKey ? activeCase.sequences[seqKey]?.unit : undefined,
+        isMniReference: activeCase.isMniReference,
+        mniModality: activeMniState?.baseModality,
+        nativeSequence: activeNativeState?.activeSequence,
+      });
+      const matchedPreset = findMatchingPresetId(
+        volWin.calMin,
+        volWin.calMax,
+        activePresets
+      );
+      windowLevel = {
+        wl,
+        ww,
+        units,
+        dataRange: volWin.dataRange,
+        ...(matchedPreset ? { preset: matchedPreset } : {}),
+      };
+    }
+
+    const occludedVessels: VesselId[] =
+      activeCase?.isMniReference && activeSimConfig?.occludedVessel
+        ? [activeSimConfig.occludedVessel]
+        : [];
+    const collateralVessels: VesselId[] =
+      activeCase?.isMniReference && activeSimResult
+        ? ALL_VESSEL_IDS.filter(
+            (id) => activeSimResult!.vesselStatus[id] === 'collateral'
+          )
+        : [];
+    const infarctedSubIds: number[] =
+      activeCase?.isMniReference && activeSimResult
+        ? Array.from(activeSimResult.infarctedSubIds).sort((a, b) => a - b)
+        : [];
+
     const sliceType = controller.getSliceLayout();
     const rawMm = lastSelection?.mm ?? controller.getCurrentCrosshairMm();
-    const mni: [number, number, number] = [
+    const coords: [number, number, number] = [
       Math.round(rawMm[0] * 10) / 10,
       Math.round(rawMm[1] * 10) / 10,
       Math.round(rawMm[2] * 10) / 10,
     ];
-    const activeLabels = {
-      harvardOxford: lastSelection?.hoLabel?.name ?? null,
-      arterialMajor: lastSelection?.arterialMajorLabel?.name ?? null,
-      arterialSub: lastSelection?.arterialSubLabel?.name ?? null,
-    };
+    const mni: [number, number, number] | null =
+      coordSpace === 'mni152' ? coords : null;
+
+    const labelSet = new Set<string>();
+    if (lastSelection) {
+      if (lastSelection.isMniReference) {
+        if (lastSelection.hoLabel?.name) labelSet.add(lastSelection.hoLabel.name);
+        if (lastSelection.arterialMajorLabel?.name) {
+          labelSet.add(lastSelection.arterialMajorLabel.name);
+        }
+        if (lastSelection.arterialSubLabel?.name) {
+          labelSet.add(lastSelection.arterialSubLabel.name);
+        }
+      } else {
+        for (const hit of lastSelection.nativeMaskHits) {
+          const hitName = hit.label ? hit.label.name : hit.maskName;
+          if (hitName) labelSet.add(hitName);
+        }
+      }
+    }
+    const activeLabels = Array.from(labelSet);
 
     return {
       source: 'brain-model' as const,
       version: 1 as const,
       type: 'brainState' as const,
+      caseId: activeCase?.id ?? null,
+      caseLabel: activeCase?.title ?? null,
+      coordSpace,
+      modality,
+      availableModalities,
+      windowLevel,
+      availableWindowPresets,
+      sliceType,
+      coords,
+      mni,
+      activeLabels,
       occludedVessels,
       collateralVessels,
       infarctedSubIds,
-      modality,
-      sliceType,
-      mni,
-      activeLabels,
+      indexedTargetCount: atlasLookup.getDynamicEntryCount(),
+      lastActionResult,
     };
   };
 
@@ -378,6 +589,11 @@ async function bootstrap(): Promise<void> {
         visible?: unknown;
         opacity?: unknown;
         level?: unknown;
+        wl?: unknown;
+        ww?: unknown;
+        width?: unknown;
+        reset?: unknown;
+        preset?: unknown;
       };
     } | null;
     if (!d || typeof d !== 'object') return;
@@ -402,26 +618,51 @@ async function bootstrap(): Promise<void> {
       return;
     }
 
-    if (
-      (d.source === 'neuro-boi' ||
-        (d.source === 'workbench' && event.origin === window.location.origin)) &&
-      (d.version === undefined || d.version === 1) &&
-      d.type === 'brainCommand' &&
-      isTrustedLocalOrigin(event.origin) &&
-      d.action &&
-      typeof d.action === 'object'
-    ) {
-      const action = d.action;
+    const handleBrainCommand = async (action: {
+      type?: unknown;
+      vessel?: unknown;
+      segment?: unknown;
+      clot?: unknown;
+      tab?: unknown;
+      layout?: unknown;
+      sliceType?: unknown;
+      view?: unknown;
+      variant?: unknown;
+      enabled?: unknown;
+      target?: unknown;
+      query?: unknown;
+      mni?: unknown;
+      coords?: unknown;
+      modality?: unknown;
+      value?: unknown;
+      layer?: unknown;
+      name?: unknown;
+      visible?: unknown;
+      opacity?: unknown;
+      level?: unknown;
+      wl?: unknown;
+      ww?: unknown;
+      width?: unknown;
+      reset?: unknown;
+      preset?: unknown;
+    }) => {
+      const actionType = typeof action.type === 'string' ? action.type : 'unknown';
       console.debug('[brain-model] incoming brainCommand:', action);
 
-      if (action.type === 'requestBrainState') {
+      if (actionType === 'requestBrainState') {
         broadcastBrainState();
         return;
       }
 
-      if (action.type === 'setClot') {
+      if (actionType === 'setClot') {
         if (!activeCase?.isMniReference || !activeSimConfig) {
-          console.debug('[brain-model] ignoring setClot: MNI case not active');
+          lastActionResult = {
+            ok: false,
+            action: actionType,
+            reason: 'Clot simulation is only available on the MNI152 Reference Atlas',
+          };
+          console.debug('[brain-model] ignoring setClot:', lastActionResult.reason);
+          broadcastBrainState();
           return;
         }
         const rawVessel =
@@ -434,9 +675,16 @@ async function bootstrap(): Promise<void> {
                 : action.value;
         const resolved = resolveVesselId(rawVessel);
         if (resolved === undefined) {
+          lastActionResult = {
+            ok: false,
+            action: actionType,
+            reason: `Unrecognized vessel "${String(rawVessel)}"`,
+          };
           console.debug('[brain-model] unhandled setClot vessel:', rawVessel);
+          broadcastBrainState();
           return;
         }
+        lastActionResult = { ok: true, action: actionType };
         applyMniSimulation({
           ...activeSimConfig,
           occludedVessel: resolved,
@@ -445,11 +693,40 @@ async function bootstrap(): Promise<void> {
       }
 
       if (
-        action.type === 'setBrainCrosshair' ||
-        action.type === 'setCrosshair' ||
-        action.type === 'focusTarget'
+        actionType === 'setBrainCrosshair' ||
+        actionType === 'setCrosshair' ||
+        actionType === 'focusTarget'
       ) {
-        const directMm = parseMniTuple(action.mni);
+        if (!activeCase) {
+          lastActionResult = {
+            ok: false,
+            action: actionType,
+            reason: 'No case is currently loaded',
+          };
+          broadcastBrainState();
+          return;
+        }
+
+        const directMni = parseMniTuple(action.mni);
+        const directCoords = parseMniTuple(action.coords);
+        if (directMni && !activeCase.isMniReference) {
+          lastActionResult = {
+            ok: false,
+            action: actionType,
+            reason: `Cannot apply MNI152 coordinates on native-space case "${activeCase.title}"`,
+          };
+          console.debug('[brain-model] blocked MNI coords on native case:', action);
+          broadcastBrainState();
+          return;
+        }
+
+        const explicitCoords = directMni ?? directCoords;
+        if (explicitCoords) {
+          lastActionResult = { ok: true, action: actionType };
+          controller.setCrosshairMm(explicitCoords);
+          return;
+        }
+
         const targetQuery =
           typeof action.target === 'string'
             ? action.target
@@ -458,49 +735,183 @@ async function bootstrap(): Promise<void> {
               : typeof action.value === 'string'
                 ? action.value
                 : null;
-        const resolvedMm =
-          directMm ?? (targetQuery ? lookupTarget(targetQuery) : null);
-        if (resolvedMm) {
-          controller.setCrosshairMm(resolvedMm);
+
+        if (!targetQuery) {
+          lastActionResult = {
+            ok: false,
+            action: actionType,
+            reason: 'Missing target name or coordinates',
+          };
+          broadcastBrainState();
+          return;
+        }
+
+        const res = resolveTarget(targetQuery);
+        if (res.ok && res.coords) {
+          lastActionResult = { ok: true, action: actionType };
+          controller.setCrosshairMm(res.coords);
         } else {
-          console.debug(
-            '[brain-model] unhandled crosshair target:',
-            action
+          lastActionResult = {
+            ok: false,
+            action: actionType,
+            reason: res.reason ?? `Target "${targetQuery}" not found`,
+          };
+          console.debug('[brain-model] target lookup failed:', lastActionResult.reason);
+          broadcastBrainState();
+        }
+        return;
+      }
+
+      if (actionType === 'setBrainModality' || actionType === 'setModality') {
+        if (!activeCase) {
+          lastActionResult = {
+            ok: false,
+            action: actionType,
+            reason: 'No case is currently loaded',
+          };
+          broadcastBrainState();
+          return;
+        }
+
+        const rawMod = action.modality ?? action.value;
+        const availableOpts = buildAvailableModalities(activeCase, activeMniState);
+        const matched = resolveAvailableModality(rawMod, availableOpts);
+
+        if (!matched) {
+          const validIds = availableOpts.map((o) => o.id).join(', ');
+          lastActionResult = {
+            ok: false,
+            action: actionType,
+            reason: `Modality "${String(rawMod)}" is not available on ${activeCase.title} (available: ${validIds || 'none'})`,
+          };
+          console.debug('[brain-model] unhandled modality:', lastActionResult.reason);
+          broadcastBrainState();
+          return;
+        }
+
+        if (activeCase.isMniReference && activeMniState && matched.mniModality) {
+          const savedMm: [number, number, number] = lastSelection?.mm
+            ? [...lastSelection.mm]
+            : controller.getCurrentCrosshairMm();
+          activeMniState.baseModality = matched.mniModality;
+          activeMniState.baseVisible = true;
+          activeMniState.calMin = undefined;
+          activeMniState.calMax = undefined;
+          activeLayerPanel?.updateState(activeMniState);
+          controller.applyState(activeMniState, true);
+          lastActionResult = { ok: true, action: actionType };
+          controller.setCrosshairMm(savedMm);
+          return;
+        }
+
+        if (!activeCase.isMniReference && matched.nativeSequence && activeSwitchNativeSequence) {
+          lastActionResult = { ok: true, action: actionType };
+          await activeSwitchNativeSequence(matched.nativeSequence);
+          return;
+        }
+
+        lastActionResult = {
+          ok: false,
+          action: actionType,
+          reason: `Unable to switch modality to "${matched.id}" on ${activeCase.title}`,
+        };
+        broadcastBrainState();
+        return;
+      }
+
+      if (
+        actionType === 'setBrainWindowLevel' ||
+        actionType === 'setWindowLevel'
+      ) {
+        const resultAction = 'setBrainWindowLevel';
+        if (!activeCase || !controller.getBaseVolumeWindowInfo()) {
+          lastActionResult = {
+            ok: false,
+            action: resultAction,
+            reason: 'No case is currently loaded',
+          };
+          broadcastBrainState();
+          return;
+        }
+
+        if (action.reset === true) {
+          if (activeCase.isMniReference) {
+            controller.resetMniWindow();
+          } else if (activeNativeState) {
+            const firstPreset =
+              activeCase.sequences[activeNativeState.activeSequence]?.presets[0];
+            if (firstPreset) {
+              controller.setBaseWindow(
+                firstPreset.calMin,
+                firstPreset.calMax,
+                true
+              );
+            } else {
+              const info = controller.getBaseVolumeWindowInfo();
+              if (info) {
+                controller.setBaseWindow(
+                  info.dataRange[0],
+                  info.dataRange[1],
+                  true
+                );
+              }
+            }
+          }
+          lastActionResult = { ok: true, action: resultAction };
+          broadcastBrainState();
+          return;
+        }
+
+        if (action.preset !== undefined && action.preset !== null) {
+          const activePresets = getActiveVolumePresets();
+          const matchedPreset = matchWindowPreset(action.preset, activePresets);
+          if (!matchedPreset) {
+            const validIds = activePresets.map((p) => p.id).join(', ');
+            lastActionResult = {
+              ok: false,
+              action: resultAction,
+              reason: `Window/Level preset "${String(action.preset)}" is not available (available: ${validIds || 'none'})`,
+            };
+            broadcastBrainState();
+            return;
+          }
+          controller.setBaseWindow(
+            matchedPreset.calMin,
+            matchedPreset.calMax,
+            true
           );
+          lastActionResult = { ok: true, action: resultAction };
+          broadcastBrainState();
+          return;
         }
+
+        const rawWl = action.wl !== undefined ? action.wl : action.level;
+        const rawWw = action.ww !== undefined ? action.ww : action.width;
+        const conv = wlWwToCalRange(rawWl, rawWw);
+        if (!conv.ok) {
+          lastActionResult = {
+            ok: false,
+            action: resultAction,
+            reason: conv.reason,
+          };
+          broadcastBrainState();
+          return;
+        }
+
+        controller.setBaseWindow(conv.calMin, conv.calMax, true);
+        lastActionResult = { ok: true, action: resultAction };
+        broadcastBrainState();
         return;
       }
 
-      if (action.type === 'setBrainModality' || action.type === 'setModality') {
-        if (!activeCase?.isMniReference || !activeMniState) {
-          console.debug('[brain-model] ignoring setModality: MNI case not active');
-          return;
-        }
-        const nextMod = resolveModality(action.modality ?? action.value);
-        if (!nextMod) {
-          console.debug('[brain-model] unhandled modality:', action);
-          return;
-        }
-        if (nextMod !== 'mri' && !activeMniState.ctAvailable) {
-          console.debug('[brain-model] CT modality unavailable');
-          return;
-        }
-        const savedMm: [number, number, number] = lastSelection?.mm
-          ? [...lastSelection.mm]
-          : controller.getCurrentCrosshairMm();
-        activeMniState.baseModality = nextMod;
-        activeMniState.baseVisible = true;
-        activeMniState.calMin = undefined;
-        activeMniState.calMax = undefined;
-        activeLayerPanel?.updateState(activeMniState);
-        controller.applyState(activeMniState, true);
-        controller.setCrosshairMm(savedMm);
-        return;
-      }
-
-      if (action.type === 'setBrainLayer' || action.type === 'setLayer') {
-        if (!activeCase?.isMniReference || !activeMniState) {
-          console.debug('[brain-model] ignoring setLayer: MNI case not active');
+      if (actionType === 'setBrainLayer' || actionType === 'setLayer') {
+        if (!activeCase) {
+          lastActionResult = {
+            ok: false,
+            action: actionType,
+            reason: 'No case is currently loaded',
+          };
+          broadcastBrainState();
           return;
         }
         const rawLayer =
@@ -510,7 +921,13 @@ async function bootstrap(): Promise<void> {
               ? action.name
               : null;
         if (!rawLayer) {
+          lastActionResult = {
+            ok: false,
+            action: actionType,
+            reason: 'Missing layer name',
+          };
           console.debug('[brain-model] unhandled setLayer (missing layer):', action);
+          broadcastBrainState();
           return;
         }
         const layerNorm = rawLayer.trim().toLowerCase();
@@ -527,49 +944,99 @@ async function bootstrap(): Promise<void> {
             ? Math.min(1, Math.max(0, action.opacity))
             : undefined;
 
-        let changed = false;
-        if (layerNorm === 'vessels' || layerNorm === 'vascular' || layerNorm === 'mra') {
-          if (activeMniState.vascularAvailable) {
-            activeMniState.vascularVisible =
-              explicitVis ?? !activeMniState.vascularVisible;
-            if (nextOpacity !== undefined) activeMniState.vascularOpacity = nextOpacity;
+        if (activeCase.isMniReference && activeMniState) {
+          let changed = false;
+          if (layerNorm === 'vessels' || layerNorm === 'vascular' || layerNorm === 'mra') {
+            if (activeMniState.vascularAvailable) {
+              activeMniState.vascularVisible =
+                explicitVis ?? !activeMniState.vascularVisible;
+              if (nextOpacity !== undefined) activeMniState.vascularOpacity = nextOpacity;
+              changed = true;
+            }
+          } else if (layerNorm === 'territories' || layerNorm === 'arterial') {
+            activeMniState.arterialVisible =
+              explicitVis ?? !activeMniState.arterialVisible;
+            if (action.level === 'major' || action.level === 'sub') {
+              activeMniState.arterialLevel = action.level;
+            }
+            if (nextOpacity !== undefined) activeMniState.arterialOpacity = nextOpacity;
+            changed = true;
+          } else if (layerNorm === 'watershed' || layerNorm === 'borderzone') {
+            activeMniState.watershedVisible =
+              explicitVis ?? !activeMniState.watershedVisible;
+            if (nextOpacity !== undefined) activeMniState.watershedOpacity = nextOpacity;
+            changed = true;
+          } else if (
+            layerNorm === 'lobes' ||
+            layerNorm === 'structures' ||
+            layerNorm === 'ho' ||
+            layerNorm === 'harvard_oxford'
+          ) {
+            activeMniState.hoVisible = explicitVis ?? !activeMniState.hoVisible;
+            if (nextOpacity !== undefined) activeMniState.hoOpacity = nextOpacity;
             changed = true;
           }
-        } else if (layerNorm === 'territories' || layerNorm === 'arterial') {
-          activeMniState.arterialVisible =
-            explicitVis ?? !activeMniState.arterialVisible;
-          if (action.level === 'major' || action.level === 'sub') {
-            activeMniState.arterialLevel = action.level;
+
+          if (changed) {
+            activeLayerPanel?.updateState(activeMniState);
+            controller.applyState(activeMniState);
+            lastActionResult = { ok: true, action: actionType };
+          } else {
+            lastActionResult = {
+              ok: false,
+              action: actionType,
+              reason: `Layer "${rawLayer}" is not available on MNI152`,
+            };
+            console.debug('[brain-model] unhandled layer name:', rawLayer);
           }
-          if (nextOpacity !== undefined) activeMniState.arterialOpacity = nextOpacity;
-          changed = true;
-        } else if (layerNorm === 'watershed' || layerNorm === 'borderzone') {
-          activeMniState.watershedVisible =
-            explicitVis ?? !activeMniState.watershedVisible;
-          if (nextOpacity !== undefined) activeMniState.watershedOpacity = nextOpacity;
-          changed = true;
-        } else if (
-          layerNorm === 'lobes' ||
-          layerNorm === 'structures' ||
-          layerNorm === 'ho' ||
-          layerNorm === 'harvard_oxford'
-        ) {
-          activeMniState.hoVisible = explicitVis ?? !activeMniState.hoVisible;
-          if (nextOpacity !== undefined) activeMniState.hoOpacity = nextOpacity;
-          changed = true;
-        } else {
-          console.debug('[brain-model] unhandled layer name:', rawLayer);
+          broadcastBrainState();
+          return;
         }
 
-        if (changed) {
-          activeLayerPanel?.updateState(activeMniState);
-          controller.applyState(activeMniState);
+        if (!activeCase.isMniReference && activeNativeState) {
+          const curSeqSpec = activeCase.sequences[activeNativeState.activeSequence];
+          const spaceMasks = activeCase.nativeMasks.filter(
+            (m) => !curSeqSpec || m.spaceId === curSeqSpec.spaceId
+          );
+          const matchedMask = spaceMasks.find((m) => {
+            const idL = m.id.toLowerCase();
+            const nameL = m.name.toLowerCase();
+            if (idL === layerNorm || nameL.includes(layerNorm)) return true;
+            if (
+              (layerNorm === 'vessels' || layerNorm === 'vascular') &&
+              (idL.includes('tb56') || idL.includes('cow') || nameL.includes('vessel'))
+            ) {
+              return true;
+            }
+            return false;
+          });
+
+          if (matchedMask) {
+            const cur = activeNativeState.masks[matchedMask.id] ?? {
+              visible: matchedMask.defaultVisible,
+              opacity: matchedMask.defaultOpacity,
+            };
+            activeNativeState.masks[matchedMask.id] = {
+              visible: explicitVis ?? !cur.visible,
+              opacity: nextOpacity ?? cur.opacity,
+            };
+            activeNativePanel?.updateState({ ...activeNativeState }, false);
+            controller.applyNativeState(activeNativeState);
+            lastActionResult = { ok: true, action: actionType };
+          } else {
+            lastActionResult = {
+              ok: false,
+              action: actionType,
+              reason: `Layer "${rawLayer}" not found on ${activeCase.title}`,
+            };
+          }
           broadcastBrainState();
+          return;
         }
         return;
       }
 
-      if (action.type === 'setBrainView' || action.type === 'setSliceType') {
+      if (actionType === 'setBrainView' || actionType === 'setSliceType') {
         let viewUpdated = false;
         if (action.tab === 'layers' || action.tab === 'clot') {
           activeSetMniTab?.(action.tab);
@@ -592,6 +1059,7 @@ async function bootstrap(): Promise<void> {
               typeof action.enabled === 'boolean'
                 ? action.enabled
                 : !activeSimConfig.variants[variantKey];
+            lastActionResult = { ok: true, action: actionType };
             applyMniSimulation({
               ...activeSimConfig,
               variants: {
@@ -603,12 +1071,36 @@ async function bootstrap(): Promise<void> {
           }
         }
         if (viewUpdated) {
+          lastActionResult = { ok: true, action: actionType };
           broadcastBrainState();
         }
         return;
       }
 
+      lastActionResult = {
+        ok: false,
+        action: actionType,
+        reason: `Unhandled brainCommand action "${actionType}"`,
+      };
       console.debug('[brain-model] unhandled brainCommand action:', action);
+      broadcastBrainState();
+    };
+
+    if (
+      (d.source === 'neuro-boi' ||
+        (d.source === 'workbench' && event.origin === window.location.origin)) &&
+      (d.version === undefined || d.version === 1) &&
+      d.type === 'brainCommand' &&
+      isTrustedLocalOrigin(event.origin) &&
+      d.action &&
+      typeof d.action === 'object'
+    ) {
+      const action = d.action;
+      commandQueue = commandQueue
+        .then(() => handleBrainCommand(action))
+        .catch((err) => {
+          console.error('[brain-model] brainCommand failed:', err);
+        });
     }
   });
 
@@ -660,6 +1152,7 @@ async function bootstrap(): Promise<void> {
     if (!wlHudEl) return;
     if (!isDragging) {
       wlHudEl.classList.add('hidden');
+      if (activeCase) broadcastBrainState();
       return;
     }
     const unit =
@@ -697,7 +1190,7 @@ async function bootstrap(): Promise<void> {
           : 'Left-click/drag to snap crosshair · Right-click/drag 2D slice for live Window/Level.';
     }
 
-    if (activeCase?.isMniReference) {
+    if (activeCase) {
       broadcastBrainState();
     }
   };
@@ -759,6 +1252,8 @@ async function bootstrap(): Promise<void> {
     activeSimResult = null;
     activeNativeState = null;
     activeSetMniTab = null;
+    activeSwitchNativeSequence = null;
+    lastActionResult = null;
 
     pickerView.classList.add('hidden');
     viewerView.classList.remove('hidden');
@@ -907,6 +1402,7 @@ async function bootstrap(): Promise<void> {
       },
       () => {
         controller.resetMniWindow();
+        broadcastBrainState();
       }
     );
 
@@ -991,36 +1487,40 @@ async function bootstrap(): Promise<void> {
       nState.activePresetId = preset.id;
       nState.calMin = preset.calMin;
       nState.calMax = preset.calMax;
-      controller.setBaseWindow(preset.calMin, preset.calMax);
+      controller.setBaseWindow(preset.calMin, preset.calMax, true);
       activeNativePanel?.updateState({ ...nState }, false);
+      broadcastBrainState();
     };
 
-    activeNativePanel = new NativeCasePanel(paneNative, caseEntry, nState, {
-      onSelectSequence: async (nextSeq: SequenceKey) => {
-        const nextSpec = caseEntry.sequences[nextSeq];
-        if (!nextSpec) return;
-        const firstPreset = nextSpec.presets[0] ?? {
-          id: 'default',
-          label: 'Default',
-          calMin: 0,
-          calMax: 100,
-        };
-        nState.activeSequence = nextSeq;
-        nState.activePresetId = firstPreset.id;
-        nState.calMin = firstPreset.calMin;
-        nState.calMax = firstPreset.calMax;
-        nState.baseVisible = true;
+    const selectNativeSequence = async (nextSeq: SequenceKey) => {
+      const nextSpec = caseEntry.sequences[nextSeq];
+      if (!nextSpec) return;
+      const firstPreset = nextSpec.presets[0] ?? {
+        id: 'default',
+        label: 'Default',
+        calMin: 0,
+        calMax: 100,
+      };
+      nState.activeSequence = nextSeq;
+      nState.activePresetId = firstPreset.id;
+      nState.calMin = firstPreset.calMin;
+      nState.calMax = firstPreset.calMax;
+      nState.baseVisible = true;
 
-        activeNativePanel?.updateState({ ...nState }, true);
-        setLoading(true, `Switching to ${nextSpec.label}…`);
-        try {
-          await controller.switchNativeSequence(nextSeq, nState, (msg) =>
-            setLoading(true, msg)
-          );
-        } finally {
-          setLoading(false);
-        }
-      },
+      activeNativePanel?.updateState({ ...nState }, true);
+      setLoading(true, `Switching to ${nextSpec.label}…`);
+      try {
+        await controller.switchNativeSequence(nextSeq, nState, (msg) =>
+          setLoading(true, msg)
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+    activeSwitchNativeSequence = selectNativeSequence;
+
+    activeNativePanel = new NativeCasePanel(paneNative, caseEntry, nState, {
+      onSelectSequence: selectNativeSequence,
       onSelectPreset: (preset) => applyPresetToViewer(preset),
       onResetWindow: () => {
         const curSpec = caseEntry.sequences[nState.activeSequence];
@@ -1053,11 +1553,14 @@ async function bootstrap(): Promise<void> {
     await controller.unloadActiveCase();
     activeCase = null;
     activeSetMniTab = null;
+    activeSwitchNativeSequence = null;
+    lastActionResult = null;
     viewerView.classList.add('hidden');
     pickerView.classList.remove('hidden');
     const url = new URL(window.location.href);
     url.searchParams.delete('case');
     window.history.replaceState({}, '', url.toString());
+    broadcastBrainState();
   };
 
   // Render Case-Picker landing page

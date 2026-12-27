@@ -1,0 +1,153 @@
+import type { BaseModality, SequenceKey, WindowLevelPreset } from '../types';
+
+export type WindowLevelUnits = 'HU' | 'intensity';
+
+export interface BridgeWindowPreset {
+  id: string;
+  label: string;
+  wl: number;
+  ww: number;
+}
+
+export interface BridgeWindowLevelState {
+  wl: number;
+  ww: number;
+  units: WindowLevelUnits;
+  dataRange: [number, number];
+  preset?: string;
+}
+
+export type WlConversionResult =
+  | { ok: true; calMin: number; calMax: number }
+  | { ok: false; reason: string };
+
+export function roundWlNumber(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(n * 1000) / 1000;
+}
+
+/**
+ * Converts radiology Window Level (center) and Window Width into NiiVue [cal_min, cal_max].
+ * Rejects non-finite numbers and non-positive window width (ww <= 0).
+ */
+export function wlWwToCalRange(wl: unknown, ww: unknown): WlConversionResult {
+  if (typeof wl !== 'number' || !Number.isFinite(wl)) {
+    return {
+      ok: false,
+      reason: 'Window level (wl) must be a finite number',
+    };
+  }
+  if (typeof ww !== 'number' || !Number.isFinite(ww) || ww <= 0) {
+    return {
+      ok: false,
+      reason: 'Window width (ww) must be a finite number greater than 0',
+    };
+  }
+  return {
+    ok: true,
+    calMin: wl - ww / 2,
+    calMax: wl + ww / 2,
+  };
+}
+
+/**
+ * Converts NiiVue [cal_min, cal_max] into radiology { wl, ww }.
+ */
+export function calRangeToWlWw(
+  calMin: number,
+  calMax: number
+): { wl: number; ww: number } {
+  const ww = Math.max(0, calMax - calMin);
+  const wl = 0.5 * (calMin + calMax);
+  return {
+    wl: roundWlNumber(wl),
+    ww: roundWlNumber(ww),
+  };
+}
+
+export function presetToBridgeWindowPreset(
+  preset: WindowLevelPreset
+): BridgeWindowPreset {
+  const { wl, ww } = calRangeToWlWw(preset.calMin, preset.calMax);
+  return {
+    id: preset.id,
+    label: preset.label,
+    wl,
+    ww,
+  };
+}
+
+/**
+ * Case-insensitive preset lookup against the active volume's existing W/L presets.
+ */
+export function matchWindowPreset(
+  rawPreset: unknown,
+  presets: WindowLevelPreset[]
+): WindowLevelPreset | null {
+  if (typeof rawPreset !== 'string' || presets.length === 0) return null;
+  const trimmed = rawPreset.trim().toLowerCase();
+  if (!trimmed) return null;
+  const normSlug = trimmed.replace(/[\s-]+/g, '_');
+  const normSpace = normSlug.replace(/_/g, ' ');
+
+  // 1. Exact match on id or label
+  for (const p of presets) {
+    const idL = p.id.toLowerCase();
+    const lblL = p.label.toLowerCase();
+    const lblSlug = lblL.replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    if (
+      trimmed === idL ||
+      normSlug === idL ||
+      trimmed === lblL ||
+      normSlug === lblSlug
+    ) {
+      return p;
+    }
+  }
+
+  // 2. Substring fallback on id or label (e.g. "stroke" -> "ct_stroke" / "Hyperacute Stroke (35/35)")
+  return (
+    presets.find((p) => {
+      const idL = p.id.toLowerCase();
+      const lblL = p.label.toLowerCase();
+      return (
+        idL.includes(normSlug) ||
+        idL.includes(trimmed) ||
+        lblL.includes(normSpace) ||
+        lblL.includes(trimmed)
+      );
+    }) ?? null
+  );
+}
+
+export function findMatchingPresetId(
+  calMin: number,
+  calMax: number,
+  presets: WindowLevelPreset[]
+): string | undefined {
+  const match = presets.find(
+    (p) =>
+      Math.abs(p.calMin - calMin) < 1e-2 && Math.abs(p.calMax - calMax) < 1e-2
+  );
+  return match?.id;
+}
+
+export function detectWindowLevelUnits(info: {
+  unit?: string;
+  isMniReference?: boolean;
+  mniModality?: BaseModality;
+  nativeSequence?: SequenceKey;
+}): WindowLevelUnits {
+  if (info.unit && info.unit.trim().toUpperCase() === 'HU') {
+    return 'HU';
+  }
+  if (info.isMniReference) {
+    return info.mniModality === 'ct_brain' || info.mniModality === 'ct_bone'
+      ? 'HU'
+      : 'intensity';
+  }
+  if (info.nativeSequence === 'CT' || info.nativeSequence === 'CTA') {
+    return 'HU';
+  }
+  return 'intensity';
+}

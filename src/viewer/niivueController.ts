@@ -8,7 +8,7 @@ import {
   SLICE_TYPE,
 } from '@niivue/niivue';
 import { DATA_PATHS } from '../data/loader';
-import { atlasLookup } from '../utils/atlasLookup';
+import { atlasLookup, volumesHaveMatchingDims } from '../utils/atlasLookup';
 import type {
   AtlasLabel,
   AtlasMetadata,
@@ -210,7 +210,7 @@ export class NiiVueController {
     this.ctVol = null;
     this.idxVascular = null;
     this.idxCTA = null;
-    atlasLookup.clear();
+    atlasLookup.reset('mni152');
     this.nativeBaseCache.clear();
     this.nativeMaskCache.clear();
     this.activeNativeMaskSlots = [];
@@ -324,23 +324,8 @@ export class NiiVueController {
     this.nv.volumes[this.idxArtMajor].setColormapLabel(this.artMajorBaseLut);
     this.nv.volumes[this.idxArtSub].setColormapLabel(this.artSubBaseLut);
 
-    // Dynamically compute interior MNI mm centroids for all loaded atlas labels
-    atlasLookup.clear();
-    atlasLookup.indexVolume(
-      'harvard_oxford',
-      this.nv.volumes[this.idxHO],
-      this.meta.harvardOxford
-    );
-    atlasLookup.indexVolume(
-      'arterial_major',
-      this.nv.volumes[this.idxArtMajor],
-      this.meta.arterialMajor
-    );
-    atlasLookup.indexVolume(
-      'arterial_sub',
-      this.nv.volumes[this.idxArtSub],
-      this.meta.arterialSub
-    );
+    // Dynamically compute interior centroids for all attached voxel-matched atlas volumes
+    this.rebuildActiveTargetIndex();
 
     const subImg = this.nv.volumes[this.idxArtSub].img;
     if (subImg) this.rawSubData = new Uint8Array(subImg);
@@ -494,7 +479,7 @@ export class NiiVueController {
 
   resetMniWindow(): [number, number] {
     const [mn, mx] = this.getDefaultMniWindow(this.currentModality);
-    this.setBaseWindow(mn, mx);
+    this.setBaseWindow(mn, mx, true);
     return [mn, mx];
   }
 
@@ -612,6 +597,7 @@ export class NiiVueController {
       this.nv.volumes[0] = baseVol;
       this.nv.back = baseVol;
       this.applyNativeOverlaysAndConvention(nextState);
+      this.rebuildActiveTargetIndex();
       this.nv.updateGLVolume();
       this.onWindowChange?.(nextState.calMin, nextState.calMax);
       this.setCrosshairMm(prevMm);
@@ -648,13 +634,63 @@ export class NiiVueController {
     this.nv.updateGLVolume();
   }
 
-  setBaseWindow(calMin: number, calMax: number): void {
+  setBaseWindow(calMin: number, calMax: number, forceGLUpdate = false): void {
     if (this.nv.volumes.length === 0) return;
     const base = this.nv.volumes[0];
     base.cal_min = calMin;
     base.cal_max = calMax;
-    this.refreshBaseLayerFast(base);
+    if (forceGLUpdate) {
+      this.nv.updateGLVolume();
+    } else {
+      this.refreshBaseLayerFast(base);
+    }
     this.onWindowChange?.(calMin, calMax);
+  }
+
+  getBaseVolumeWindowInfo(): {
+    calMin: number;
+    calMax: number;
+    dataRange: [number, number];
+  } | null {
+    const base = this.nv.volumes[this.idxBase];
+    if (!base) return null;
+
+    const calMin: number =
+      typeof base.cal_min === 'number' && Number.isFinite(base.cal_min)
+        ? base.cal_min
+        : 0;
+    const calMax: number =
+      typeof base.cal_max === 'number' && Number.isFinite(base.cal_max)
+        ? base.cal_max
+        : 100;
+
+    let minVal: number =
+      typeof base.global_min === 'number' && Number.isFinite(base.global_min)
+        ? base.global_min
+        : typeof base.robust_min === 'number' && Number.isFinite(base.robust_min)
+          ? base.robust_min
+          : calMin;
+    let maxVal: number =
+      typeof base.global_max === 'number' && Number.isFinite(base.global_max)
+        ? base.global_max
+        : typeof base.robust_max === 'number' && Number.isFinite(base.robust_max)
+          ? base.robust_max
+          : calMax;
+
+    if (maxVal < minVal) {
+      const tmp = minVal;
+      minVal = maxVal;
+      maxVal = tmp;
+    }
+
+    return {
+      calMin,
+      calMax,
+      dataRange: [
+        Math.round(minVal * 1000) / 1000,
+        Math.round(maxVal * 1000) / 1000,
+      ],
+    };
   }
 
   setConvention(wantRadiological: boolean): void {
@@ -813,8 +849,77 @@ export class NiiVueController {
     });
 
     this.applyNativeOverlaysAndConvention(state);
+    this.rebuildActiveTargetIndex();
     this.nv.updateGLVolume();
     this.onWindowChange?.(state.calMin, state.calMax);
+  }
+
+  /**
+   * Rebuilds the active target lookup index from all currently attached,
+   * voxel-matched label/segmentation volumes in the active volume's true space.
+   */
+  private rebuildActiveTargetIndex(): void {
+    const baseVol = this.nv.volumes[this.idxBase];
+    if (!baseVol) {
+      atlasLookup.reset(this.isMniMode ? 'mni152' : 'native');
+      return;
+    }
+
+    if (this.isMniMode) {
+      atlasLookup.reset('mni152');
+      if (!this.meta) return;
+      const mniSources: Array<{
+        source: string;
+        vol: NVImage | undefined;
+        labels: AtlasLabel[];
+      }> = [
+        {
+          source: 'harvard_oxford',
+          vol: this.nv.volumes[this.idxHO],
+          labels: this.meta.harvardOxford,
+        },
+        {
+          source: 'arterial_major',
+          vol: this.nv.volumes[this.idxArtMajor],
+          labels: this.meta.arterialMajor,
+        },
+        {
+          source: 'arterial_sub',
+          vol: this.nv.volumes[this.idxArtSub],
+          labels: this.meta.arterialSub,
+        },
+      ];
+      for (const item of mniSources) {
+        if (item.vol && volumesHaveMatchingDims(baseVol, item.vol)) {
+          atlasLookup.indexVolume(item.source, item.vol, item.labels);
+        }
+      }
+      return;
+    }
+
+    atlasLookup.reset('native');
+    for (const slot of this.activeNativeMaskSlots) {
+      const mVol = this.nv.volumes[slot.volIndex];
+      if (!mVol || !volumesHaveMatchingDims(baseVol, mVol)) continue;
+
+      if (slot.spec.kind === 'discrete_lut' && slot.labelMap) {
+        atlasLookup.indexVolume(
+          slot.spec.id,
+          mVol,
+          Array.from(slot.labelMap.values())
+        );
+      } else if (slot.spec.kind === 'binary') {
+        const binLabel: AtlasLabel = {
+          id: 1,
+          code: slot.spec.id,
+          name: slot.spec.name,
+          color: slot.spec.color ?? [239, 68, 68],
+        };
+        atlasLookup.indexVolume(slot.spec.id, mVol, [binLabel], {
+          treatAsBinary: true,
+        });
+      }
+    }
   }
 
   private applyNativeOverlaysAndConvention(state: NativeCaseState): void {

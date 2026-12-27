@@ -17,6 +17,14 @@ import {
   type NeuroBoiBrainstemHit,
   type NeuroBoiMappingResult,
 } from '../src/utils/simulationToNeuroBoi.ts';
+import {
+  calRangeToWlWw,
+  detectWindowLevelUnits,
+  findMatchingPresetId,
+  matchWindowPreset,
+  presetToBridgeWindowPreset,
+  wlWwToCalRange,
+} from '../src/utils/windowLevel.ts';
 
 function allBsHits(res: NeuroBoiMappingResult): NeuroBoiBrainstemHit[] {
   return res.state.lesions.flatMap((l) => l.brainstemHits ?? []);
@@ -220,4 +228,159 @@ console.log('\nALL 6 NEURO-BOI BRIDGE MAPPING CHECKS PASSED.');
   // Vessel aliases still resolve cleanly
   assert.deepEqual(lookup.lookupTarget('R ACA'), CURATED_MNI_FALLBACKS.R_A2);
   console.log('PASS 7: AtlasLookup (curated CoW vessels, aliases, dynamic centroids & interior snapping)');
+}
+
+// 8. Native-space gating of MNI fallbacks + active index rebuild across sequence switches
+{
+  const nativeLookup = new AtlasLookup();
+  nativeLookup.reset('native');
+
+  // With no masks indexed on a native scan, MNI fallbacks MUST NEVER be returned
+  const emptyM1 = nativeLookup.resolveTarget('R_M1');
+  assert.equal(emptyM1.ok, false, 'Native mode with no masks must reject R_M1 (no MNI fallback)');
+  assert.equal(emptyM1.coords, null);
+  assert.ok(emptyM1.reason && emptyM1.reason.length > 0, 'Must provide a clear failure reason');
+
+  const emptyThal = nativeLookup.resolveTarget('L thalamus');
+  assert.equal(emptyThal.ok, false, 'Native mode must reject L thalamus (no MNI fallback)');
+  assert.equal(emptyThal.coords, null);
+
+  // Build synthetic native CTA LPS+ mask (offset far from MNI space)
+  const nx = 8;
+  const ny = 8;
+  const nz = 8;
+  const ctaImg = new Uint8Array(nx * ny * nz);
+  const ctaAffine = [
+    [0.5, 0, 0, -10.0],
+    [0, 0.5, 0, 165.0],
+    [0, 0, 0.7, -115.0],
+    [0, 0, 0, 1],
+  ];
+  const setCta = (x: number, y: number, z: number, val: number) => {
+    ctaImg[x + y * nx + z * nx * ny] = val;
+  };
+  // Label 5 ("R-M1") at voxel (4, 6, 5) -> (-8.0, 168.0, -111.5)
+  setCta(4, 6, 5, 5);
+  // Label 1 ("BA") at voxel (2, 4, 2) -> (-9.0, 167.0, -113.6)
+  setCta(2, 4, 2, 1);
+
+  nativeLookup.indexVolume(
+    'tb56_cta',
+    { img: ctaImg, hdr: { dims: [3, nx, ny, nz], affine: ctaAffine } },
+    [
+      { id: 1, code: 'BA', name: 'Basilar Artery (BA) [BA]', color: [255, 0, 182] },
+      { id: 5, code: 'R-M1', name: 'Right Middle Cerebral Artery (M1 Sphenoidal) [R-M1]', color: [120, 63, 193] },
+    ]
+  );
+
+  // Binary lesion mask in the same CTA space
+  const binImg = new Uint8Array(nx * ny * nz);
+  binImg[6 + 2 * nx + 4 * nx * ny] = 1; // -> (-7.0, 166.0, -112.2)
+  nativeLookup.indexVolume(
+    'infarct_lesion',
+    { img: binImg, hdr: { dims: [3, nx, ny, nz], affine: ctaAffine } },
+    [{ id: 1, code: 'infarct_lesion', name: 'Infarct Core (DWI)', color: [239, 68, 68] }],
+    { treatAsBinary: true }
+  );
+
+  assert.equal(nativeLookup.getDynamicEntryCount(), 3);
+  const ctaM1 = nativeLookup.resolveTarget('R_M1');
+  assert.equal(ctaM1.ok, true);
+  assert.deepEqual(ctaM1.coords, [-8, 168, -111.5], 'Native R_M1 must use native CTA affine, not MNI');
+
+  const ctaBa = nativeLookup.resolveTarget('basilar');
+  assert.equal(ctaBa.ok, true);
+  assert.deepEqual(ctaBa.coords, [-9, 167, -113.6], 'Native basilar alias must match TB56 BA');
+
+  const ctaInfarct = nativeLookup.resolveTarget('infarct');
+  assert.equal(ctaInfarct.ok, true);
+  assert.deepEqual(ctaInfarct.coords, [-7, 166, -112.2], 'Binary mask must be targetable');
+
+  // Unmasked structure on native scan still fails cleanly without MNI fallback
+  const missingThal = nativeLookup.resolveTarget('L thalamus');
+  assert.equal(missingThal.ok, false, 'Missing label on native scan must not fall back to MNI');
+  assert.equal(missingThal.coords, null);
+
+  // Simulate sequence switch (CTA -> TOF-MRA) with a completely different native affine
+  nativeLookup.reset('native');
+  const mraImg = new Uint8Array(nx * ny * nz);
+  const mraAffine = [
+    [0.3, 0, 0, -12.0],
+    [0, 0.3, 0, -24.0],
+    [0, 0, 0.6, -20.0],
+    [0, 0, 0, 1],
+  ];
+  mraImg[4 + 6 * nx + 5 * nx * ny] = 5; // -> (-10.8, -22.2, -17.0)
+  nativeLookup.indexVolume(
+    'tb56_mra',
+    { img: mraImg, hdr: { dims: [3, nx, ny, nz], affine: mraAffine } },
+    [{ id: 5, code: 'R-M1', name: 'Right Middle Cerebral Artery (M1 Sphenoidal) [R-M1]', color: [120, 63, 193] }]
+  );
+
+  assert.equal(nativeLookup.getDynamicEntryCount(), 1, 'Rebuilt index must clear previous sequence entries');
+  const mraM1 = nativeLookup.resolveTarget('R_M1');
+  assert.equal(mraM1.ok, true);
+  assert.deepEqual(mraM1.coords, [-10.8, -22.2, -17], 'Rebuilt TOF-MRA index must return new native coords');
+  assert.equal(nativeLookup.resolveTarget('infarct').ok, false, 'Old CTA mask must be cleared after rebuild');
+  console.log('PASS 8: Native-space MNI fallback gating + active index rebuild across sequences');
+}
+
+// 9. Window/Level conversion, validation, preset matching, and unit detection
+{
+  // CT Brain (WL 40 / WW 80 -> 0..80)
+  const brain = wlWwToCalRange(40, 80);
+  assert.equal(brain.ok, true);
+  if (brain.ok) {
+    assert.equal(brain.calMin, 0);
+    assert.equal(brain.calMax, 80);
+    assert.deepEqual(calRangeToWlWw(brain.calMin, brain.calMax), { wl: 40, ww: 80 });
+  }
+
+  // Hyperacute Stroke (WL 35 / WW 35 -> 17.5..52.5)
+  const stroke = wlWwToCalRange(35, 35);
+  assert.equal(stroke.ok, true);
+  if (stroke.ok) {
+    assert.equal(stroke.calMin, 17.5);
+    assert.equal(stroke.calMax, 52.5);
+  }
+
+  // Subdural (WL 75 / WW 200 -> -25..175)
+  const subdural = wlWwToCalRange(75, 200);
+  assert.equal(subdural.ok, true);
+  if (subdural.ok) {
+    assert.equal(subdural.calMin, -25);
+    assert.equal(subdural.calMax, 175);
+  }
+
+  // Invalid ww / wl handling
+  assert.equal(wlWwToCalRange(40, 0).ok, false, 'ww = 0 must be rejected');
+  assert.equal(wlWwToCalRange(40, -50).ok, false, 'ww < 0 must be rejected');
+  assert.equal(wlWwToCalRange(40, Number.NaN).ok, false, 'NaN ww must be rejected');
+  assert.equal(wlWwToCalRange(Number.POSITIVE_INFINITY, 80).ok, false, 'Infinite wl must be rejected');
+  assert.equal(wlWwToCalRange(undefined, 80).ok, false, 'Missing wl must be rejected');
+
+  // Case-insensitive preset matching + bridge preset conversion
+  const ctPresets = [
+    { id: 'ct_brain', label: 'CT Brain (40/80)', calMin: 0, calMax: 80 },
+    { id: 'ct_stroke', label: 'Hyperacute Stroke (35/35)', calMin: 17.5, calMax: 52.5 },
+  ];
+  assert.equal(matchWindowPreset('CT_BRAIN', ctPresets)?.id, 'ct_brain');
+  assert.equal(matchWindowPreset('hyperacute stroke', ctPresets)?.id, 'ct_stroke');
+  assert.equal(matchWindowPreset('nonexistent_preset', ctPresets), null);
+  assert.equal(findMatchingPresetId(17.5, 52.5, ctPresets), 'ct_stroke');
+  assert.equal(findMatchingPresetId(10, 90, ctPresets), undefined);
+  assert.deepEqual(presetToBridgeWindowPreset(ctPresets[0]), {
+    id: 'ct_brain',
+    label: 'CT Brain (40/80)',
+    wl: 40,
+    ww: 80,
+  });
+
+  // Unit detection: HU for CT/CTA, intensity for MRI/MRA/DWI/ADC
+  assert.equal(detectWindowLevelUnits({ isMniReference: true, mniModality: 'ct_brain' }), 'HU');
+  assert.equal(detectWindowLevelUnits({ isMniReference: true, mniModality: 'mri' }), 'intensity');
+  assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'CTA', unit: 'HU' }), 'HU');
+  assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'MRA', unit: 'arb' }), 'intensity');
+  assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'DWI', unit: 'arb' }), 'intensity');
+  console.log('PASS 9: Window/Level WL/WW conversion, invalid ww rejection, presets & unit detection');
 }
