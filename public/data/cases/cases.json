@@ -1,6 +1,6 @@
 {
-  "version": "3.0.0",
-  "maxRealSubjects": 5,
+  "version": "3.1.0",
+  "maxRealSubjects": 8,
   "attributions": [
     {
       "dataset": "TopBrain / TopCoW",
@@ -11,6 +11,16 @@
       "dataset": "ISLES'24",
       "url": "https://zenodo.org/records/16748089",
       "license": "CC BY-NC-SA 4.0 \u2014 Longitudinal Multimodal Acute Ischemic Stroke Dataset (Riedel et al. / de la Rosa et al., 2024)"
+    },
+    {
+      "dataset": "OpenNeuro IBC (ds000244)",
+      "url": "https://openneuro.org/datasets/ds000244",
+      "license": "CC0 1.0 Public Domain Dedication \u2014 Individual Brain Charting (Pinho et al.)"
+    },
+    {
+      "dataset": "OpenNeuro SOOP (ds004889)",
+      "url": "https://openneuro.org/datasets/ds004889",
+      "license": "CC0 1.0 Public Domain Dedication \u2014 Stroke Outcome Optimization Project (Rorden, Absher & Newman-Norlund)"
     }
   ],
   "islesCowLabels": [
@@ -157,6 +167,8 @@
         "CTA": false,
         "MRA": true,
         "T1": true,
+        "T2": false,
+        "FLAIR": false,
         "DWI": false,
         "ADC": false
       },
@@ -177,6 +189,9 @@
         "Teaching overlays: JHU 2023 arterial territories, 3 mm watershed border zones & Harvard-Oxford structures"
       ],
       "attribution": "FSL MNI152 \u00b7 JHU Arterial Atlas (CC BY-SA 4.0) \u00b7 Rorden Clinical (BSD) \u00b7 Mouches MRA (CC0)",
+      "license": "Mixed (FSL Non-Commercial \u00b7 CC BY-SA 4.0 \u00b7 BSD-2-Clause \u00b7 CC0)",
+      "commercialOk": false,
+      "isNormal": true,
       "spaces": [
         {
           "spaceId": "mni152",
@@ -283,6 +298,8 @@
         "CTA": true,
         "MRA": true,
         "T1": false,
+        "T2": false,
+        "FLAIR": false,
         "DWI": false,
         "ADC": false
       },
@@ -314,6 +331,9 @@
         "Stenosis screening: 0 stenoses/occlusions across 24 major vessels of interest"
       ],
       "attribution": "TopBrain / TopCoW Challenge (Yang et al., 2026 \u00b7 Zenodo 25041249 \u00b7 Non-commercial with attribution)",
+      "license": "OpenData Swiss (Non-Commercial with Attribution)",
+      "commercialOk": false,
+      "isNormal": true,
       "spaces": [
         {
           "spaceId": "cta_native",
@@ -867,6 +887,8 @@
         "CTA": true,
         "MRA": true,
         "T1": false,
+        "T2": false,
+        "FLAIR": false,
         "DWI": false,
         "ADC": false
       },
@@ -899,6 +921,9 @@
         "TOF-MRA stenosis/occlusion sites: L-ICA-C6-C7: occlusion; L-M2: occlusion"
       ],
       "attribution": "TopBrain / TopCoW Challenge (Yang et al., 2026 \u00b7 Zenodo 25041249 \u00b7 Non-commercial with attribution)",
+      "license": "OpenData Swiss (Non-Commercial with Attribution)",
+      "commercialOk": false,
+      "isNormal": false,
       "spaces": [
         {
           "spaceId": "cta_native",
@@ -1457,6 +1482,8 @@
         "CTA": true,
         "MRA": false,
         "T1": false,
+        "T2": false,
+        "FLAIR": false,
         "DWI": true,
         "ADC": true
       },
@@ -1477,6 +1504,9 @@
         "Session 1 (Acute): NCCT + CTA + LVO clot mask \u00b7 Session 2 (Follow-up): DWI + ADC + final lesion mask"
       ],
       "attribution": "ISLES'24 Challenge Dataset (Riedel et al. / de la Rosa et al., 2024 \u00b7 Zenodo 16748089 \u00b7 CC BY-NC-SA 4.0)",
+      "license": "CC BY-NC-SA 4.0",
+      "commercialOk": false,
+      "isNormal": false,
       "spaces": [
         {
           "spaceId": "ncct",
@@ -1743,6 +1773,8 @@
         "CTA": true,
         "MRA": false,
         "T1": false,
+        "T2": false,
+        "FLAIR": false,
         "DWI": true,
         "ADC": true
       },
@@ -1763,6 +1795,9 @@
         "Session 1 (Acute): NCCT + CTA + LVO clot mask \u00b7 Session 2 (Follow-up): DWI + ADC + final lesion mask"
       ],
       "attribution": "ISLES'24 Challenge Dataset (Riedel et al. / de la Rosa et al., 2024 \u00b7 Zenodo 16748089 \u00b7 CC BY-NC-SA 4.0)",
+      "license": "CC BY-NC-SA 4.0",
+      "commercialOk": false,
+      "isNormal": false,
       "spaces": [
         {
           "spaceId": "ncct",
@@ -2024,6 +2059,8 @@
         "CTA": true,
         "MRA": false,
         "T1": false,
+        "T2": false,
+        "FLAIR": false,
         "DWI": true,
         "ADC": true
       },
@@ -2044,6 +2081,9 @@
         "Session 1 (Acute): NCCT + CTA + LVO clot mask \u00b7 Session 2 (Follow-up): DWI + ADC + final lesion mask"
       ],
       "attribution": "ISLES'24 Challenge Dataset (Riedel et al. / de la Rosa et al., 2024 \u00b7 Zenodo 16748089 \u00b7 CC BY-NC-SA 4.0)",
+      "license": "CC BY-NC-SA 4.0",
+      "commercialOk": false,
+      "isNormal": false,
       "spaces": [
         {
           "spaceId": "ncct",
@@ -2281,6 +2321,599 @@
             -122.0
           ],
           "spaceId": "ncct"
+        }
+      ]
+    },
+    {
+      "id": "openneuro-ibc-01",
+      "subjectCode": "ds000244-sub-01",
+      "title": "IBC Normal #01 (T1/T2/FLAIR)",
+      "dataset": "OpenNeuro IBC (CC0)",
+      "isMniReference": false,
+      "availability": {
+        "CT": false,
+        "CTA": false,
+        "MRA": false,
+        "T1": true,
+        "T2": true,
+        "FLAIR": true,
+        "DWI": false,
+        "ADC": false
+      },
+      "defaultModality": "T1",
+      "defaultCrosshairMm": [
+        2.6,
+        29.6,
+        -23.9
+      ],
+      "defaultCrosshairBySpace": {
+        "t1_native": [
+          2.6,
+          29.6,
+          -23.9
+        ],
+        "t2_native": [
+          0.4,
+          25.7,
+          -19.2
+        ],
+        "flair_native": [
+          0.4,
+          25.5,
+          -19.4
+        ]
+      },
+      "coordinateSpaceLabel": "Native Scanner (PSR+)",
+      "defaceBadge": "Anonymized Healthy Research Scan \u2014 Native multi-sequence MRI; sequences are not cross-registered.",
+      "alignmentSummary": "T1w, T2w SPACE, and 3D FLAIR are kept in their own verified native scanner grids (t1_native, t2_native, flair_native) with zero resampling distortion.",
+      "pathologyNotes": "Healthy adult structural MRI reference (T1w, T2w SPACE, 3D FLAIR; no acute infarction, mass, or vascular abnormality)",
+      "clinicalDetails": [
+        "T1w native grid: 240\u00d7256\u00d7160 (1.00\u00d71.00\u00d71.10 mm, PSR+)",
+        "T2w native grid: 256\u00d7256\u00d7176 (0.90\u00d70.90\u00d70.90 mm, PSR+)",
+        "FLAIR native grid: 512\u00d7512\u00d7160 (0.45\u00d70.45\u00d70.90 mm, PSR+)",
+        "Healthy control volunteer \u2014 ideal for Blind Quiz Mode normal vs. stroke comparisons"
+      ],
+      "attribution": "Individual Brain Charting (Pinho et al., OpenNeuro ds000244 \u00b7 CC0 1.0)",
+      "license": "CC0 1.0",
+      "commercialOk": true,
+      "isNormal": true,
+      "spaces": [
+        {
+          "spaceId": "t1_native",
+          "dimensions": [
+            240,
+            256,
+            160
+          ],
+          "voxelSizeMm": [
+            1.0,
+            1.0,
+            1.1
+          ],
+          "orientation": "PSR+",
+          "volumeCount": 1
+        },
+        {
+          "spaceId": "t2_native",
+          "dimensions": [
+            256,
+            256,
+            176
+          ],
+          "voxelSizeMm": [
+            0.8984,
+            0.8984,
+            0.9
+          ],
+          "orientation": "PSR+",
+          "volumeCount": 1
+        },
+        {
+          "spaceId": "flair_native",
+          "dimensions": [
+            512,
+            512,
+            160
+          ],
+          "voxelSizeMm": [
+            0.4492,
+            0.4492,
+            0.9
+          ],
+          "orientation": "PSR+",
+          "volumeCount": 1
+        }
+      ],
+      "sequences": {
+        "T1": {
+          "modality": "T1",
+          "label": "T1w",
+          "url": "/data/cases/openneuro-ibc-01/t1.nii.gz",
+          "spaceId": "t1_native",
+          "unit": "arb",
+          "description": "IBC T1w (240\u00d7256\u00d7160, PSR+)",
+          "presets": [
+            {
+              "id": "t1_std",
+              "label": "T1 Structural",
+              "calMin": 1.0,
+              "calMax": 377.0
+            }
+          ]
+        },
+        "T2": {
+          "modality": "T2",
+          "label": "T2w",
+          "url": "/data/cases/openneuro-ibc-01/t2.nii.gz",
+          "spaceId": "t2_native",
+          "unit": "arb",
+          "description": "IBC T2w SPACE (256\u00d7256\u00d7176, PSR+)",
+          "presets": [
+            {
+              "id": "t2_std",
+              "label": "T2 Structural",
+              "calMin": 1.0,
+              "calMax": 281.0
+            },
+            {
+              "id": "t2_wide",
+              "label": "T2 Wide",
+              "calMin": 1.0,
+              "calMax": 424.6
+            }
+          ]
+        },
+        "FLAIR": {
+          "modality": "FLAIR",
+          "label": "FLAIR",
+          "url": "/data/cases/openneuro-ibc-01/flair.nii.gz",
+          "spaceId": "flair_native",
+          "unit": "arb",
+          "description": "IBC 3D FLAIR (512\u00d7512\u00d7160, PSR+)",
+          "presets": [
+            {
+              "id": "flair_std",
+              "label": "FLAIR Standard",
+              "calMin": 1.0,
+              "calMax": 163.0
+            },
+            {
+              "id": "flair_lesion",
+              "label": "FLAIR Wide",
+              "calMin": 1.0,
+              "calMax": 189.0
+            }
+          ]
+        }
+      },
+      "nativeMasks": [],
+      "landmarks": []
+    },
+    {
+      "id": "soop-sub-36",
+      "subjectCode": "ds004889-sub-36",
+      "title": "SOOP Acute Stroke #36",
+      "dataset": "OpenNeuro SOOP (CC0)",
+      "isMniReference": false,
+      "availability": {
+        "CT": false,
+        "CTA": false,
+        "MRA": false,
+        "T1": true,
+        "T2": false,
+        "FLAIR": true,
+        "DWI": true,
+        "ADC": true
+      },
+      "defaultModality": "DWI",
+      "defaultCrosshairMm": [
+        -41.3,
+        -7.7,
+        12.3
+      ],
+      "defaultCrosshairBySpace": {
+        "dwi_native": [
+          -41.3,
+          -7.7,
+          12.3
+        ],
+        "t1_native": [
+          2.6,
+          -13.0,
+          8.7
+        ],
+        "flair_native": [
+          3.1,
+          -13.1,
+          15.1
+        ]
+      },
+      "coordinateSpaceLabel": "Native DWI (LAS+) / Anat (RAS+)",
+      "defaceBadge": "Anonymized Acute Stroke MRI \u2014 DWI/ADC share exact native grid; T1w/FLAIR are in separate native spaces.",
+      "alignmentSummary": "DWI Trace, ADC, and acute lesion mask share exact native LAS+ grid (240\u00d7240\u00d724). T1w and FLAIR are isolated into t1_native and flair_native.",
+      "pathologyNotes": "Acute left hemispheric ischemic stroke (85F, NIHSS 15, cardioembolism) \u00b7 26.8 mL acute DWI lesion",
+      "clinicalDetails": [
+        "85F \u00b7 NIHSS 15 \u00b7 Cardioembolic acute ischemic stroke",
+        "Acute DWI infarct volume: 26.8 mL (4,121 voxels)",
+        "DWI/ADC native grid: 240\u00d7240\u00d724 (1.04\u00d71.04\u00d76.00 mm, LAS+), ADC units 10\u207b\u2076 mm\u00b2/s",
+        "T1w grid: 160\u00d7288\u00d7288 (RAS+) \u00b7 FLAIR grid: 184\u00d7320\u00d7320 (RAS+)"
+      ],
+      "attribution": "Stroke Outcome Optimization Project / SOOP (Rorden, Absher & Newman-Norlund \u00b7 OpenNeuro ds004889 \u00b7 CC0 1.0)",
+      "license": "CC0 1.0",
+      "commercialOk": true,
+      "isNormal": false,
+      "spaces": [
+        {
+          "spaceId": "dwi_native",
+          "dimensions": [
+            240,
+            240,
+            24
+          ],
+          "voxelSizeMm": [
+            1.0417,
+            1.0417,
+            6.0
+          ],
+          "orientation": "LAS+",
+          "volumeCount": 3
+        },
+        {
+          "spaceId": "t1_native",
+          "dimensions": [
+            160,
+            288,
+            288
+          ],
+          "voxelSizeMm": [
+            1.0,
+            0.8681,
+            0.8681
+          ],
+          "orientation": "RAS+",
+          "volumeCount": 1
+        },
+        {
+          "spaceId": "flair_native",
+          "dimensions": [
+            184,
+            320,
+            320
+          ],
+          "voxelSizeMm": [
+            0.9,
+            0.7812,
+            0.7812
+          ],
+          "orientation": "RAS+",
+          "volumeCount": 1
+        }
+      ],
+      "sequences": {
+        "DWI": {
+          "modality": "DWI",
+          "label": "DWI",
+          "url": "/data/cases/soop-sub-36/dwi.nii.gz",
+          "spaceId": "dwi_native",
+          "unit": "arb",
+          "description": "SOOP DWI Trace (240\u00d7240\u00d724, LAS+)",
+          "presets": [
+            {
+              "id": "dwi_stroke",
+              "label": "DWI b1000 Stroke",
+              "calMin": 0.0,
+              "calMax": 873.7
+            },
+            {
+              "id": "dwi_wide",
+              "label": "DWI Wide",
+              "calMin": 0.0,
+              "calMax": 1322.5
+            }
+          ]
+        },
+        "ADC": {
+          "modality": "ADC",
+          "label": "ADC",
+          "url": "/data/cases/soop-sub-36/adc.nii.gz",
+          "spaceId": "dwi_native",
+          "unit": "10\u207b\u2076 mm\u00b2/s",
+          "description": "SOOP ADC (240\u00d7240\u00d724, LAS+, 10\u207b\u2076 mm\u00b2/s)",
+          "presets": [
+            {
+              "id": "adc_quant",
+              "label": "ADC Map (150\u20132400)",
+              "calMin": 150.0,
+              "calMax": 2400.0
+            },
+            {
+              "id": "adc_core",
+              "label": "Core Contrast (250\u20131500)",
+              "calMin": 250.0,
+              "calMax": 1500.0
+            }
+          ]
+        },
+        "T1": {
+          "modality": "T1",
+          "label": "T1w",
+          "url": "/data/cases/soop-sub-36/t1.nii.gz",
+          "spaceId": "t1_native",
+          "unit": "arb",
+          "description": "SOOP T1w (160\u00d7288\u00d7288, RAS+)",
+          "presets": [
+            {
+              "id": "t1_std",
+              "label": "T1 Structural",
+              "calMin": 3.3,
+              "calMax": 1779.9
+            }
+          ]
+        },
+        "FLAIR": {
+          "modality": "FLAIR",
+          "label": "FLAIR",
+          "url": "/data/cases/soop-sub-36/flair.nii.gz",
+          "spaceId": "flair_native",
+          "unit": "arb",
+          "description": "SOOP FLAIR (184\u00d7320\u00d7320, RAS+)",
+          "presets": [
+            {
+              "id": "flair_std",
+              "label": "FLAIR Standard",
+              "calMin": 7.3,
+              "calMax": 1872.6
+            },
+            {
+              "id": "flair_lesion",
+              "label": "FLAIR Wide",
+              "calMin": 7.3,
+              "calMax": 2141.3
+            }
+          ]
+        }
+      },
+      "nativeMasks": [
+        {
+          "id": "infarct_lesion",
+          "name": "Acute Infarct Mask (DWI Trace)",
+          "badge": "26.8 mL",
+          "description": "Manual acute ischemic lesion mask drawn in native DWI Trace space.",
+          "url": "/data/cases/soop-sub-36/infarct_mask.nii.gz",
+          "spaceId": "dwi_native",
+          "kind": "binary",
+          "color": [
+            239,
+            68,
+            68
+          ],
+          "defaultVisible": true,
+          "defaultOpacity": 0.55
+        }
+      ],
+      "landmarks": [
+        {
+          "label": "Acute Infarct Core (26.8 mL)",
+          "mm": [
+            -41.3,
+            -7.7,
+            12.3
+          ],
+          "spaceId": "dwi_native"
+        }
+      ]
+    },
+    {
+      "id": "soop-sub-38",
+      "subjectCode": "ds004889-sub-38",
+      "title": "SOOP Acute Stroke #38",
+      "dataset": "OpenNeuro SOOP (CC0)",
+      "isMniReference": false,
+      "availability": {
+        "CT": false,
+        "CTA": false,
+        "MRA": false,
+        "T1": true,
+        "T2": false,
+        "FLAIR": true,
+        "DWI": true,
+        "ADC": true
+      },
+      "defaultModality": "DWI",
+      "defaultCrosshairMm": [
+        -23.4,
+        -2.2,
+        14.4
+      ],
+      "defaultCrosshairBySpace": {
+        "dwi_native": [
+          -23.4,
+          -2.2,
+          14.4
+        ],
+        "t1_native": [
+          -0.2,
+          -14.6,
+          3.1
+        ],
+        "flair_native": [
+          2.6,
+          -15.3,
+          18.7
+        ]
+      },
+      "coordinateSpaceLabel": "Native DWI (LAS+) / Anat (RAS+)",
+      "defaceBadge": "Anonymized Acute Stroke MRI \u2014 DWI/ADC share exact native grid; T1w/FLAIR are in separate native spaces.",
+      "alignmentSummary": "DWI Trace, ADC, and acute lesion mask share exact native LAS+ grid (240\u00d7240\u00d726). T1w and FLAIR are isolated into t1_native and flair_native.",
+      "pathologyNotes": "Focal acute left hemispheric ischemic stroke (89+F, NIHSS 12, large-artery atherosclerosis) \u00b7 2.2 mL acute DWI lesion",
+      "clinicalDetails": [
+        "89+F \u00b7 NIHSS 12 \u00b7 Large-artery atherosclerosis acute ischemic stroke",
+        "Acute DWI infarct volume: 2.2 mL (336 voxels)",
+        "DWI/ADC native grid: 240\u00d7240\u00d726 (1.04\u00d71.04\u00d76.00 mm, LAS+), ADC units 10\u207b\u2076 mm\u00b2/s",
+        "T1w grid: 160\u00d7288\u00d7288 (RAS+) \u00b7 FLAIR grid: 190\u00d7320\u00d7320 (RAS+)"
+      ],
+      "attribution": "Stroke Outcome Optimization Project / SOOP (Rorden, Absher & Newman-Norlund \u00b7 OpenNeuro ds004889 \u00b7 CC0 1.0)",
+      "license": "CC0 1.0",
+      "commercialOk": true,
+      "isNormal": false,
+      "spaces": [
+        {
+          "spaceId": "dwi_native",
+          "dimensions": [
+            240,
+            240,
+            26
+          ],
+          "voxelSizeMm": [
+            1.0417,
+            1.0417,
+            6.0
+          ],
+          "orientation": "LAS+",
+          "volumeCount": 3
+        },
+        {
+          "spaceId": "t1_native",
+          "dimensions": [
+            160,
+            288,
+            288
+          ],
+          "voxelSizeMm": [
+            1.0,
+            0.8681,
+            0.8681
+          ],
+          "orientation": "RAS+",
+          "volumeCount": 1
+        },
+        {
+          "spaceId": "flair_native",
+          "dimensions": [
+            190,
+            320,
+            320
+          ],
+          "voxelSizeMm": [
+            0.9,
+            0.7812,
+            0.7812
+          ],
+          "orientation": "RAS+",
+          "volumeCount": 1
+        }
+      ],
+      "sequences": {
+        "DWI": {
+          "modality": "DWI",
+          "label": "DWI",
+          "url": "/data/cases/soop-sub-38/dwi.nii.gz",
+          "spaceId": "dwi_native",
+          "unit": "arb",
+          "description": "SOOP DWI Trace (240\u00d7240\u00d726, LAS+)",
+          "presets": [
+            {
+              "id": "dwi_stroke",
+              "label": "DWI b1000 Stroke",
+              "calMin": 0.0,
+              "calMax": 1340.3
+            },
+            {
+              "id": "dwi_wide",
+              "label": "DWI Wide",
+              "calMin": 0.0,
+              "calMax": 1898.8
+            }
+          ]
+        },
+        "ADC": {
+          "modality": "ADC",
+          "label": "ADC",
+          "url": "/data/cases/soop-sub-38/adc.nii.gz",
+          "spaceId": "dwi_native",
+          "unit": "10\u207b\u2076 mm\u00b2/s",
+          "description": "SOOP ADC (240\u00d7240\u00d726, LAS+, 10\u207b\u2076 mm\u00b2/s)",
+          "presets": [
+            {
+              "id": "adc_quant",
+              "label": "ADC Map (150\u20132400)",
+              "calMin": 150.0,
+              "calMax": 2400.0
+            },
+            {
+              "id": "adc_core",
+              "label": "Core Contrast (250\u20131500)",
+              "calMin": 250.0,
+              "calMax": 1500.0
+            }
+          ]
+        },
+        "T1": {
+          "modality": "T1",
+          "label": "T1w",
+          "url": "/data/cases/soop-sub-38/t1.nii.gz",
+          "spaceId": "t1_native",
+          "unit": "arb",
+          "description": "SOOP T1w (160\u00d7288\u00d7288, RAS+)",
+          "presets": [
+            {
+              "id": "t1_std",
+              "label": "T1 Structural",
+              "calMin": 4.1,
+              "calMax": 1798.6
+            }
+          ]
+        },
+        "FLAIR": {
+          "modality": "FLAIR",
+          "label": "FLAIR",
+          "url": "/data/cases/soop-sub-38/flair.nii.gz",
+          "spaceId": "flair_native",
+          "unit": "arb",
+          "description": "SOOP FLAIR (190\u00d7320\u00d7320, RAS+)",
+          "presets": [
+            {
+              "id": "flair_std",
+              "label": "FLAIR Standard",
+              "calMin": 8.5,
+              "calMax": 1713.4
+            },
+            {
+              "id": "flair_lesion",
+              "label": "FLAIR Wide",
+              "calMin": 8.5,
+              "calMax": 1990.8
+            }
+          ]
+        }
+      },
+      "nativeMasks": [
+        {
+          "id": "infarct_lesion",
+          "name": "Acute Infarct Mask (DWI Trace)",
+          "badge": "2.2 mL",
+          "description": "Manual acute ischemic lesion mask drawn in native DWI Trace space.",
+          "url": "/data/cases/soop-sub-38/infarct_mask.nii.gz",
+          "spaceId": "dwi_native",
+          "kind": "binary",
+          "color": [
+            239,
+            68,
+            68
+          ],
+          "defaultVisible": true,
+          "defaultOpacity": 0.55
+        }
+      ],
+      "landmarks": [
+        {
+          "label": "Acute Infarct Core (2.2 mL)",
+          "mm": [
+            -23.4,
+            -2.2,
+            14.4
+          ],
+          "spaceId": "dwi_native"
         }
       ]
     }

@@ -2,7 +2,7 @@ import type { CaseEntry, CasesManifest, SequenceKey } from '../types';
 
 export type CaseSelectHandler = (caseEntry: CaseEntry) => void;
 
-const SEQUENCE_COLS: SequenceKey[] = ['CT', 'CTA', 'MRA', 'T1', 'DWI', 'ADC'];
+const SEQUENCE_COLS: SequenceKey[] = ['CT', 'CTA', 'MRA', 'T1', 'T2', 'FLAIR', 'DWI', 'ADC'];
 
 function escapeHtml(text: string): string {
   return text
@@ -42,9 +42,14 @@ export class CasePicker {
     const rowsHtml = this.manifest.cases
       .map((c, idx) => {
         const isReady = this.readiness[c.id] !== false;
+        const tagClass = c.dataset.startsWith('TopBrain')
+          ? 'topbrain'
+          : c.dataset.startsWith('OpenNeuro')
+            ? 'openneuro'
+            : 'isles';
         const rowBadge = c.isMniReference
           ? `<span class="case-tag ref">Row 0 · Teaching Atlas</span>`
-          : `<span class="case-tag ${c.dataset.startsWith('TopBrain') ? 'topbrain' : 'isles'}">${escapeHtml(c.dataset)}</span>`;
+          : `<span class="case-tag ${tagClass}">${escapeHtml(c.dataset)}</span>`;
         const statusBadge = isReady
           ? ''
           : `<span class="case-tag missing" title="Run scripts/prepare_cases.py --fetch to download local git-ignored NIfTI volumes">Run prep script</span>`;
@@ -143,12 +148,7 @@ export class CasePicker {
                 <thead>
                   <tr>
                     <th class="col-subj">Subject</th>
-                    <th class="col-seq">CT</th>
-                    <th class="col-seq">CTA</th>
-                    <th class="col-seq">MRA</th>
-                    <th class="col-seq">T1</th>
-                    <th class="col-seq">DWI</th>
-                    <th class="col-seq">ADC</th>
+                    ${SEQUENCE_COLS.map((seq) => `<th class="col-seq">${escapeHtml(seq)}</th>`).join('\n                    ')}
                     <th class="col-notes">Pathology / Notes</th>
                   </tr>
                 </thead>

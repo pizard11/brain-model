@@ -1,7 +1,7 @@
 export type ArterialLevel = 'major' | 'sub';
 export type DisplayConvention = 'radiological' | 'neurological';
 export type BaseModality = 'mri' | 'ct_brain' | 'ct_bone';
-export type SequenceKey = 'CT' | 'CTA' | 'MRA' | 'T1' | 'DWI' | 'ADC';
+export type SequenceKey = 'CT' | 'CTA' | 'MRA' | 'T1' | 'T2' | 'FLAIR' | 'DWI' | 'ADC';
 
 export interface AtlasLabel {
   id: number;
@@ -109,6 +109,9 @@ export interface CaseEntry {
   pathologyNotes: string;
   clinicalDetails: string[];
   attribution: string;
+  license: string;
+  commercialOk: boolean;
+  isNormal?: boolean;
   spaces: CaseSpaceSpec[];
   sequences: Partial<Record<SequenceKey, CaseSequenceSpec>>;
   nativeMasks: NativeMaskSpec[];

@@ -394,6 +394,8 @@ console.log('\nALL 6 NEURO-BOI BRIDGE MAPPING CHECKS PASSED.');
   assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'CT', unit: 'HU' }), 'HU');
   assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'CTA', unit: 'HU' }), 'HU');
   assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'MRA', unit: 'arb' }), 'intensity');
+  assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'T2', unit: 'arb' }), 'intensity');
+  assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'FLAIR', unit: 'arb' }), 'intensity');
   assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'DWI', unit: 'arb' }), 'intensity');
   assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'ADC', unit: '10⁻³ mm²/s' }), '10⁻³ mm²/s');
   assert.equal(detectWindowLevelUnits({ isMniReference: false, nativeSequence: 'ADC', unit: 'mm²/s' }), 'mm²/s');
@@ -664,7 +666,10 @@ console.log('\nALL 6 NEURO-BOI BRIDGE MAPPING CHECKS PASSED.');
     type: 'brainState',
     caseId: 'isles24-0002',
     caseLabel: 'ISLES 2024 #0002',
-    availableCases: [{ id: 'isles24-0002', label: 'ISLES 2024 #0002' }],
+    availableCases: [
+      { id: 'isles24-0002', label: 'ISLES 2024 #0002', commercialOk: false, isNormal: false },
+      { id: 'openneuro-normal', label: 'OpenNeuro Normal', commercialOk: true, isNormal: true },
+    ],
     availableFindings: ['Infarct Core (184.4 mL)', 'Acute LVO Clot Site (CTA)'],
     coordSpace: 'native',
     modality: 'dwi',
@@ -685,6 +690,14 @@ console.log('\nALL 6 NEURO-BOI BRIDGE MAPPING CHECKS PASSED.');
   }
   assert.equal(blind.caseId, 'isles24-0002');
   assert.equal(blind.modality, 'dwi');
+  const blindCases = blind.availableCases as Array<Record<string, unknown>>;
+  assert.equal(blindCases.length, 2);
+  for (const c of blindCases) {
+    assert.equal('isNormal' in c, false, 'Blind payload must omit isNormal from availableCases');
+    assert.equal(typeof c.commercialOk, 'boolean', 'Blind payload must preserve commercialOk on availableCases');
+  }
+  assert.equal(blindCases[0].commercialOk, false);
+  assert.equal(blindCases[1].commercialOk, true);
   assert.deepEqual(blind.windowLevel, samplePayload.windowLevel);
   assert.equal(blind.sliceType, 'multiplanar');
   assert.deepEqual(blind.coords, [20.3, -77.0, -128.7]);
@@ -694,6 +707,11 @@ console.log('\nALL 6 NEURO-BOI BRIDGE MAPPING CHECKS PASSED.');
   for (const key of BLIND_MODE_STRIPPED_KEYS) {
     assert.equal(key in unblind, true, `Non-blind payload must preserve key "${key}"`);
   }
+  const unblindCases = unblind.availableCases as Array<Record<string, unknown>>;
+  assert.equal(unblindCases[0].isNormal, false);
+  assert.equal(unblindCases[0].commercialOk, false);
+  assert.equal(unblindCases[1].isNormal, true);
+  assert.equal(unblindCases[1].commercialOk, true);
   assert.deepEqual(unblind.activeLabels, samplePayload.activeLabels);
   assert.deepEqual(unblind.occludedVessels, samplePayload.occludedVessels);
   assert.deepEqual(unblind.collateralVessels, samplePayload.collateralVessels);

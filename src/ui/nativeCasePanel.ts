@@ -14,7 +14,7 @@ export interface NativePanelCallbacks {
   onJumpLandmark: (mm: [number, number, number]) => void;
 }
 
-const SEQ_ORDER: SequenceKey[] = ['CT', 'CTA', 'MRA', 'T1', 'DWI', 'ADC'];
+const SEQ_ORDER: SequenceKey[] = ['CT', 'CTA', 'MRA', 'T1', 'T2', 'FLAIR', 'DWI', 'ADC'];
 
 function escapeHtml(text: string): string {
   return text

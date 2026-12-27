@@ -221,10 +221,23 @@ function resolveAvailableModality(
   if (norm === 't1' || norm === 'mri_t1') {
     return findByPred((o) => o.id === 'mri_t1' || o.id === 't1');
   }
+  if (norm === 't2' || norm === 't2w') {
+    return findByPred((o) => o.id === 't2');
+  }
+  if (norm === 'flair' || norm === 't2_flair' || norm === 't2flair') {
+    return findByPred((o) => o.id === 'flair');
+  }
   if (norm === 'mri') {
     return (
       findByPred((o) => o.id === 'mri_t1' || o.id === 't1') ??
-      findByPred((o) => o.id === 'dwi' || o.id.includes('mri') || o.id.includes('mra'))
+      findByPred(
+        (o) =>
+          o.id === 't2' ||
+          o.id === 'flair' ||
+          o.id === 'dwi' ||
+          o.id.includes('mri') ||
+          o.id.includes('mra')
+      )
     );
   }
   if (norm === 'mra' || norm === 'tof' || norm === 'tof_mra' || normSpace === 'tof mra') {
@@ -475,7 +488,12 @@ async function bootstrap(): Promise<void> {
     const availableModalities = availableOpts.map(({ id, label }) => ({ id, label }));
     const availableCases = manifest.cases
       .filter((c) => readiness[c.id] !== false)
-      .map((c) => ({ id: c.id, label: c.title }));
+      .map((c) => ({
+        id: c.id,
+        label: c.title,
+        commercialOk: Boolean(c.commercialOk),
+        ...(typeof c.isNormal === 'boolean' ? { isNormal: c.isNormal } : {}),
+      }));
     const availableFindings = getActiveCaseFindings();
 
     let modality: string | null = null;

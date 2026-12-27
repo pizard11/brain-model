@@ -59,6 +59,67 @@ TOPBRAIN_PREFIX = "TopBrain_Data_Release_TB56_Stenosis_121026"
 ISLES24_ZENODO_RECORD = "https://zenodo.org/records/16748089"
 ISLES24_MIRROR_RAW = "https://huggingface.co/datasets/MedOtter/isles2024/resolve/main"
 
+OPENNEURO_S3_BASE = "https://s3.amazonaws.com/openneuro.org"
+OPENNEURO_IBC_URL = "https://openneuro.org/datasets/ds000244"
+OPENNEURO_SOOP_URL = "https://openneuro.org/datasets/ds004889"
+
+OPENNEURO_NORMAL_SUBJECTS = [
+    {
+        "case_id": "openneuro-ibc-01",
+        "subject_code": "ds000244-sub-01",
+        "title": "IBC Normal #01 (T1/T2/FLAIR)",
+        "dataset": "OpenNeuro IBC (CC0)",
+        "pathology_summary": (
+            "Healthy adult structural MRI reference (T1w, T2w SPACE, 3D FLAIR; "
+            "no acute infarction, mass, or vascular abnormality)"
+        ),
+        "s3_files": {
+            "T1": ("ds000244/sub-01/ses-00/anat/sub-01_ses-00_T1w.nii.gz", "t1.nii.gz"),
+            "T2": ("ds000244/sub-01/ses-00/anat/sub-01_ses-00_acq-spc_T2w.nii.gz", "t2.nii.gz"),
+            "FLAIR": ("ds000244/sub-01/ses-00/anat/sub-01_ses-00_FLAIR.nii.gz", "flair.nii.gz"),
+        },
+    },
+]
+
+OPENNEURO_SOOP_SUBJECTS = [
+    {
+        "case_id": "soop-sub-36",
+        "subject_code": "ds004889-sub-36",
+        "title": "SOOP Acute Stroke #36",
+        "dataset": "OpenNeuro SOOP (CC0)",
+        "clinical_summary": "85F · NIHSS 15 · Cardioembolic acute ischemic stroke",
+        "base_pathology": "Acute left hemispheric ischemic stroke (85F, NIHSS 15, cardioembolism)",
+        "s3_files": {
+            "T1": ("ds004889/sub-36/anat/sub-36_T1w.nii.gz", "t1.nii.gz"),
+            "FLAIR": ("ds004889/sub-36/anat/sub-36_FLAIR.nii.gz", "flair.nii.gz"),
+            "DWI": ("ds004889/sub-36/dwi/sub-36_rec-TRACE_dwi.nii.gz", "dwi.nii.gz"),
+            "ADC": ("ds004889/sub-36/dwi/sub-36_rec-ADC_dwi.nii.gz", "adc.nii.gz"),
+            "MASK": (
+                "ds004889/derivatives/lesion_masks/sub-36/dwi/sub-36_space-TRACE_desc-lesionAcute_mask.nii.gz",
+                "infarct_mask.nii.gz",
+            ),
+        },
+    },
+    {
+        "case_id": "soop-sub-38",
+        "subject_code": "ds004889-sub-38",
+        "title": "SOOP Acute Stroke #38",
+        "dataset": "OpenNeuro SOOP (CC0)",
+        "clinical_summary": "89+F · NIHSS 12 · Large-artery atherosclerosis acute ischemic stroke",
+        "base_pathology": "Focal acute left hemispheric ischemic stroke (89+F, NIHSS 12, large-artery atherosclerosis)",
+        "s3_files": {
+            "T1": ("ds004889/sub-38/anat/sub-38_T1w.nii.gz", "t1.nii.gz"),
+            "FLAIR": ("ds004889/sub-38/anat/sub-38_FLAIR.nii.gz", "flair.nii.gz"),
+            "DWI": ("ds004889/sub-38/dwi/sub-38_rec-TRACE_dwi.nii.gz", "dwi.nii.gz"),
+            "ADC": ("ds004889/sub-38/dwi/sub-38_rec-ADC_dwi.nii.gz", "adc.nii.gz"),
+            "MASK": (
+                "ds004889/derivatives/lesion_masks/sub-38/dwi/sub-38_space-TRACE_desc-lesionAcute_mask.nii.gz",
+                "infarct_mask.nii.gz",
+            ),
+        },
+    },
+]
+
 TOPBRAIN_SUBJECTS = [
     {
         "case_id": "topbrain-025",
@@ -239,6 +300,11 @@ def normalize_and_save_nifti(
     arr = np.asarray(img.dataobj)
     orig_dtype = str(arr.dtype)
 
+    if arr.ndim == 4 and arr.shape[3] == 1:
+        arr = np.squeeze(arr, axis=3)
+    elif arr.ndim != 3:
+        raise ValueError(f"Unsupported non-3D NIfTI shape {arr.shape} for {out_path.name}")
+
     if is_label_mask:
         clean_arr = np.rint(np.clip(arr, 0, 255)).astype(np.uint8)
         new_hdr = nib.Nifti1Header()
@@ -417,6 +483,22 @@ def compute_wl_presets(modality: str, stats: dict[str, Any]) -> list[dict[str, A
             {"id": "adc_quant", "label": "ADC Map (150–2400)", "calMin": 150.0, "calMax": 2400.0},
             {"id": "adc_core", "label": "Core Contrast (250–1500)", "calMin": 250.0, "calMax": 1500.0},
         ]
+    if modality == "T2":
+        lo = round(float(stats.get("p1", 0.0)), 1)
+        hi = round(max(lo + 1.0, float(stats.get("p995", 300.0))), 1)
+        wide_hi = round(max(hi + 1.0, float(stats.get("max", hi)) * 0.95), 1)
+        return [
+            {"id": "t2_std", "label": "T2 Structural", "calMin": lo, "calMax": hi},
+            {"id": "t2_wide", "label": "T2 Wide", "calMin": lo, "calMax": wide_hi},
+        ]
+    if modality == "FLAIR":
+        lo = round(float(stats.get("p1", 0.0)), 1)
+        hi = round(max(lo + 1.0, float(stats.get("p995", 300.0))), 1)
+        wide_hi = round(max(hi + 1.0, float(stats.get("p98", hi)) * 1.35), 1)
+        return [
+            {"id": "flair_std", "label": "FLAIR Standard", "calMin": lo, "calMax": hi},
+            {"id": "flair_lesion", "label": "FLAIR Wide", "calMin": lo, "calMax": wide_hi},
+        ]
     # T1 fallback
     lo = round(float(stats.get("p1", 0.0)), 1)
     hi = round(max(lo + 1.0, float(stats.get("p995", 8000.0))), 1)
@@ -590,6 +672,23 @@ def fetch_isles24_data(local_dir: Path | None) -> None:
             )
 
 
+def fetch_openneuro_data() -> None:
+    print("\n=== Fetching OpenNeuro CC0 Starter Cases (ds000244 IBC & ds004889 SOOP) ===")
+    for spec in [*OPENNEURO_NORMAL_SUBJECTS, *OPENNEURO_SOOP_SUBJECTS]:
+        cid = spec["case_id"]
+        cdir = CASES_DIR / cid
+        cdir.mkdir(parents=True, exist_ok=True)
+        for mod_key, (s3_key, local_name) in spec["s3_files"].items():
+            dst_path = cdir / local_name
+            if dst_path.exists() and dst_path.stat().st_size > 512:
+                print(f"  [cached] {dst_path.relative_to(ROOT)} ({dst_path.stat().st_size/1e6:.2f} MB)")
+                continue
+            url = f"{OPENNEURO_S3_BASE}/{s3_key}"
+            print(f"  Downloading {s3_key} -> {dst_path.relative_to(ROOT)} ...")
+            raw_bytes = download_url_bytes(url)
+            normalize_and_save_nifti(raw_bytes, dst_path, is_label_mask=(mod_key == "MASK"))
+
+
 def format_stenosis_notes(sten_list: list[dict[str, Any]], aff: list[list[float]]) -> list[dict[str, Any]]:
     aff_np = np.array(aff, dtype=float)
     out: list[dict[str, Any]] = []
@@ -647,6 +746,8 @@ def build_and_validate_manifest() -> dict[str, Any]:
                 "CTA": False,
                 "MRA": True,
                 "T1": True,
+                "T2": False,
+                "FLAIR": False,
                 "DWI": False,
                 "ADC": False,
             },
@@ -669,6 +770,9 @@ def build_and_validate_manifest() -> dict[str, Any]:
                 "Teaching overlays: JHU 2023 arterial territories, 3 mm watershed border zones & Harvard-Oxford structures",
             ],
             "attribution": "FSL MNI152 · JHU Arterial Atlas (CC BY-SA 4.0) · Rorden Clinical (BSD) · Mouches MRA (CC0)",
+            "license": "Mixed (FSL Non-Commercial · CC BY-SA 4.0 · BSD-2-Clause · CC0)",
+            "commercialOk": False,
+            "isNormal": True,
             "spaces": [mni_space],
             "sequences": {
                 "T1": {
@@ -793,6 +897,8 @@ def build_and_validate_manifest() -> dict[str, Any]:
                     "CTA": True,
                     "MRA": True,
                     "T1": False,
+                    "T2": False,
+                    "FLAIR": False,
                     "DWI": False,
                     "ADC": False,
                 },
@@ -811,6 +917,9 @@ def build_and_validate_manifest() -> dict[str, Any]:
                 "pathologyNotes": spec["pathology_summary"],
                 "clinicalDetails": details,
                 "attribution": "TopBrain / TopCoW Challenge (Yang et al., 2026 · Zenodo 25041249 · Non-commercial with attribution)",
+                "license": "OpenData Swiss (Non-Commercial with Attribution)",
+                "commercialOk": False,
+                "isNormal": cid == "topbrain-025",
                 "spaces": [sp_cta, sp_mra],
                 "sequences": {
                     "CTA": {
@@ -1027,6 +1136,8 @@ def build_and_validate_manifest() -> dict[str, Any]:
                     "CTA": True,
                     "MRA": False,
                     "T1": False,
+                    "T2": False,
+                    "FLAIR": False,
                     "DWI": True,
                     "ADC": True,
                 },
@@ -1041,6 +1152,9 @@ def build_and_validate_manifest() -> dict[str, Any]:
                 "pathologyNotes": pathology_notes,
                 "clinicalDetails": details,
                 "attribution": "ISLES'24 Challenge Dataset (Riedel et al. / de la Rosa et al., 2024 · Zenodo 16748089 · CC BY-NC-SA 4.0)",
+                "license": "CC BY-NC-SA 4.0",
+                "commercialOk": False,
+                "isNormal": False,
                 "spaces": [sp_ncct],
                 "sequences": {
                     "CT": {
@@ -1089,9 +1203,251 @@ def build_and_validate_manifest() -> dict[str, Any]:
             }
         )
 
+    # 4. Validate OpenNeuro Normal Structural MRI Cases (CC0)
+    for spec in OPENNEURO_NORMAL_SUBJECTS:
+        cid = spec["case_id"]
+        cdir = CASES_DIR / cid
+        t1_p = cdir / "t1.nii.gz"
+        t2_p = cdir / "t2.nii.gz"
+        flair_p = cdir / "flair.nii.gz"
+
+        if not (t1_p.exists() and t2_p.exists() and flair_p.exists()):
+            print(f"  [SKIP - files not downloaded locally] {cid}")
+            continue
+
+        t1_info = inspect_nifti_file(t1_p, is_label_mask=False)
+        t2_info = inspect_nifti_file(t2_p, is_label_mask=False)
+        flair_info = inspect_nifti_file(flair_p, is_label_mask=False)
+
+        sp_t1 = validate_space_group(cid, "t1_native", [("T1", t1_info)])
+        sp_t2 = validate_space_group(cid, "t2_native", [("T2", t2_info)])
+        sp_flair = validate_space_group(cid, "flair_native", [("FLAIR", flair_info)])
+
+        cases.append(
+            {
+                "id": cid,
+                "subjectCode": spec["subject_code"],
+                "title": spec["title"],
+                "dataset": spec["dataset"],
+                "isMniReference": False,
+                "availability": {
+                    "CT": False,
+                    "CTA": False,
+                    "MRA": False,
+                    "T1": True,
+                    "T2": True,
+                    "FLAIR": True,
+                    "DWI": False,
+                    "ADC": False,
+                },
+                "defaultModality": "T1",
+                "defaultCrosshairMm": t1_info["center_mm"],
+                "defaultCrosshairBySpace": {
+                    "t1_native": t1_info["center_mm"],
+                    "t2_native": t2_info["center_mm"],
+                    "flair_native": flair_info["center_mm"],
+                },
+                "coordinateSpaceLabel": f"Native Scanner ({t1_info['axcodes']}+)",
+                "defaceBadge": "Anonymized Healthy Research Scan — Native multi-sequence MRI; sequences are not cross-registered.",
+                "alignmentSummary": (
+                    "T1w, T2w SPACE, and 3D FLAIR are kept in their own verified native scanner grids "
+                    "(t1_native, t2_native, flair_native) with zero resampling distortion."
+                ),
+                "pathologyNotes": spec["pathology_summary"],
+                "clinicalDetails": [
+                    f"T1w native grid: {'×'.join(map(str, t1_info['shape']))} ({'×'.join(f'{z:.2f}' for z in t1_info['zooms'])} mm, {t1_info['axcodes']}+)",
+                    f"T2w native grid: {'×'.join(map(str, t2_info['shape']))} ({'×'.join(f'{z:.2f}' for z in t2_info['zooms'])} mm, {t2_info['axcodes']}+)",
+                    f"FLAIR native grid: {'×'.join(map(str, flair_info['shape']))} ({'×'.join(f'{z:.2f}' for z in flair_info['zooms'])} mm, {flair_info['axcodes']}+)",
+                    "Healthy control volunteer — ideal for Blind Quiz Mode normal vs. stroke comparisons",
+                ],
+                "attribution": "Individual Brain Charting (Pinho et al., OpenNeuro ds000244 · CC0 1.0)",
+                "license": "CC0 1.0",
+                "commercialOk": True,
+                "isNormal": True,
+                "spaces": [sp_t1, sp_t2, sp_flair],
+                "sequences": {
+                    "T1": {
+                        "modality": "T1",
+                        "label": "T1w",
+                        "url": t1_info["url"],
+                        "spaceId": "t1_native",
+                        "unit": "arb",
+                        "description": f"IBC T1w ({'×'.join(map(str, t1_info['shape']))}, {t1_info['axcodes']}+)",
+                        "presets": compute_wl_presets("T1", t1_info),
+                    },
+                    "T2": {
+                        "modality": "T2",
+                        "label": "T2w",
+                        "url": t2_info["url"],
+                        "spaceId": "t2_native",
+                        "unit": "arb",
+                        "description": f"IBC T2w SPACE ({'×'.join(map(str, t2_info['shape']))}, {t2_info['axcodes']}+)",
+                        "presets": compute_wl_presets("T2", t2_info),
+                    },
+                    "FLAIR": {
+                        "modality": "FLAIR",
+                        "label": "FLAIR",
+                        "url": flair_info["url"],
+                        "spaceId": "flair_native",
+                        "unit": "arb",
+                        "description": f"IBC 3D FLAIR ({'×'.join(map(str, flair_info['shape']))}, {flair_info['axcodes']}+)",
+                        "presets": compute_wl_presets("FLAIR", flair_info),
+                    },
+                },
+                "nativeMasks": [],
+                "landmarks": [],
+            }
+        )
+
+    # 5. Validate OpenNeuro SOOP (ds004889) Acute Stroke MRI Cases (CC0)
+    for spec in OPENNEURO_SOOP_SUBJECTS:
+        cid = spec["case_id"]
+        cdir = CASES_DIR / cid
+        t1_p = cdir / "t1.nii.gz"
+        flair_p = cdir / "flair.nii.gz"
+        dwi_p = cdir / "dwi.nii.gz"
+        adc_p = cdir / "adc.nii.gz"
+        les_p = cdir / "infarct_mask.nii.gz"
+
+        if not (t1_p.exists() and flair_p.exists() and dwi_p.exists() and adc_p.exists() and les_p.exists()):
+            print(f"  [SKIP - files not downloaded locally] {cid}")
+            continue
+
+        t1_info = inspect_nifti_file(t1_p, is_label_mask=False)
+        flair_info = inspect_nifti_file(flair_p, is_label_mask=False)
+        dwi_info = inspect_nifti_file(dwi_p, is_label_mask=False)
+        adc_info = inspect_nifti_file(adc_p, is_label_mask=False)
+        les_info = inspect_nifti_file(les_p, is_label_mask=True)
+
+        sp_dwi = validate_space_group(
+            cid,
+            "dwi_native",
+            [("DWI_Trace", dwi_info), ("ADC", adc_info), ("Acute_Lesion_Mask", les_info)],
+        )
+        sp_t1 = validate_space_group(cid, "t1_native", [("T1", t1_info)])
+        sp_flair = validate_space_group(cid, "flair_native", [("FLAIR", flair_info)])
+
+        adc_unit = (
+            "mm²/s"
+            if float(adc_info.get("p98", 2.5)) < 0.05
+            else ("10⁻³ mm²/s" if float(adc_info.get("p98", 2.5)) <= 15.0 else "10⁻⁶ mm²/s")
+        )
+        default_dwi_mm = les_info["centroid_mm"] or dwi_info["center_mm"]
+        pathology_notes = (
+            f"{spec['base_pathology']} · {les_info['volume_ml']:.1f} mL acute DWI lesion"
+        )
+
+        landmarks: list[dict[str, Any]] = []
+        if les_info["centroid_mm"]:
+            landmarks.append(
+                {
+                    "label": f"Acute Infarct Core ({les_info['volume_ml']:.1f} mL)",
+                    "mm": les_info["centroid_mm"],
+                    "spaceId": "dwi_native",
+                }
+            )
+
+        cases.append(
+            {
+                "id": cid,
+                "subjectCode": spec["subject_code"],
+                "title": spec["title"],
+                "dataset": spec["dataset"],
+                "isMniReference": False,
+                "availability": {
+                    "CT": False,
+                    "CTA": False,
+                    "MRA": False,
+                    "T1": True,
+                    "T2": False,
+                    "FLAIR": True,
+                    "DWI": True,
+                    "ADC": True,
+                },
+                "defaultModality": "DWI",
+                "defaultCrosshairMm": default_dwi_mm,
+                "defaultCrosshairBySpace": {
+                    "dwi_native": default_dwi_mm,
+                    "t1_native": t1_info["center_mm"],
+                    "flair_native": flair_info["center_mm"],
+                },
+                "coordinateSpaceLabel": "Native DWI (LAS+) / Anat (RAS+)",
+                "defaceBadge": "Anonymized Acute Stroke MRI — DWI/ADC share exact native grid; T1w/FLAIR are in separate native spaces.",
+                "alignmentSummary": (
+                    f"DWI Trace, ADC, and acute lesion mask share exact native {dwi_info['axcodes']}+ grid "
+                    f"({'×'.join(map(str, dwi_info['shape']))}). T1w and FLAIR are isolated into t1_native and flair_native."
+                ),
+                "pathologyNotes": pathology_notes,
+                "clinicalDetails": [
+                    spec["clinical_summary"],
+                    f"Acute DWI infarct volume: {les_info['volume_ml']:.1f} mL ({les_info['nonzero_voxels']:,} voxels)",
+                    f"DWI/ADC native grid: {'×'.join(map(str, dwi_info['shape']))} ({'×'.join(f'{z:.2f}' for z in dwi_info['zooms'])} mm, {dwi_info['axcodes']}+), ADC units {adc_unit}",
+                    f"T1w grid: {'×'.join(map(str, t1_info['shape']))} ({t1_info['axcodes']}+) · FLAIR grid: {'×'.join(map(str, flair_info['shape']))} ({flair_info['axcodes']}+)",
+                ],
+                "attribution": "Stroke Outcome Optimization Project / SOOP (Rorden, Absher & Newman-Norlund · OpenNeuro ds004889 · CC0 1.0)",
+                "license": "CC0 1.0",
+                "commercialOk": True,
+                "isNormal": False,
+                "spaces": [sp_dwi, sp_t1, sp_flair],
+                "sequences": {
+                    "DWI": {
+                        "modality": "DWI",
+                        "label": "DWI",
+                        "url": dwi_info["url"],
+                        "spaceId": "dwi_native",
+                        "unit": "arb",
+                        "description": f"SOOP DWI Trace ({'×'.join(map(str, dwi_info['shape']))}, {dwi_info['axcodes']}+)",
+                        "presets": compute_wl_presets("DWI", dwi_info),
+                    },
+                    "ADC": {
+                        "modality": "ADC",
+                        "label": "ADC",
+                        "url": adc_info["url"],
+                        "spaceId": "dwi_native",
+                        "unit": adc_unit,
+                        "description": f"SOOP ADC ({'×'.join(map(str, adc_info['shape']))}, {dwi_info['axcodes']}+, {adc_unit})",
+                        "presets": compute_wl_presets("ADC", adc_info),
+                    },
+                    "T1": {
+                        "modality": "T1",
+                        "label": "T1w",
+                        "url": t1_info["url"],
+                        "spaceId": "t1_native",
+                        "unit": "arb",
+                        "description": f"SOOP T1w ({'×'.join(map(str, t1_info['shape']))}, {t1_info['axcodes']}+)",
+                        "presets": compute_wl_presets("T1", t1_info),
+                    },
+                    "FLAIR": {
+                        "modality": "FLAIR",
+                        "label": "FLAIR",
+                        "url": flair_info["url"],
+                        "spaceId": "flair_native",
+                        "unit": "arb",
+                        "description": f"SOOP FLAIR ({'×'.join(map(str, flair_info['shape']))}, {flair_info['axcodes']}+)",
+                        "presets": compute_wl_presets("FLAIR", flair_info),
+                    },
+                },
+                "nativeMasks": [
+                    {
+                        "id": "infarct_lesion",
+                        "name": "Acute Infarct Mask (DWI Trace)",
+                        "badge": f"{les_info['volume_ml']:.1f} mL",
+                        "description": "Manual acute ischemic lesion mask drawn in native DWI Trace space.",
+                        "url": les_info["url"],
+                        "spaceId": "dwi_native",
+                        "kind": "binary",
+                        "color": [239, 68, 68],
+                        "defaultVisible": True,
+                        "defaultOpacity": 0.55,
+                    }
+                ],
+                "landmarks": landmarks,
+            }
+        )
+
     manifest = {
-        "version": "3.0.0",
-        "maxRealSubjects": 5,
+        "version": "3.1.0",
+        "maxRealSubjects": 8,
         "attributions": [
             {
                 "dataset": "TopBrain / TopCoW",
@@ -1102,6 +1458,16 @@ def build_and_validate_manifest() -> dict[str, Any]:
                 "dataset": "ISLES'24",
                 "url": ISLES24_ZENODO_RECORD,
                 "license": "CC BY-NC-SA 4.0 — Longitudinal Multimodal Acute Ischemic Stroke Dataset (Riedel et al. / de la Rosa et al., 2024)",
+            },
+            {
+                "dataset": "OpenNeuro IBC (ds000244)",
+                "url": OPENNEURO_IBC_URL,
+                "license": "CC0 1.0 Public Domain Dedication — Individual Brain Charting (Pinho et al.)",
+            },
+            {
+                "dataset": "OpenNeuro SOOP (ds004889)",
+                "url": OPENNEURO_SOOP_URL,
+                "license": "CC0 1.0 Public Domain Dedication — Stroke Outcome Optimization Project (Rorden, Absher & Newman-Norlund)",
             },
         ],
         "islesCowLabels": ISLES_COW_LABELS,
@@ -1143,6 +1509,7 @@ def main() -> None:
     if args.fetch and not args.validate_only:
         fetch_topbrain_data(args.local_topbrain_zip)
         fetch_isles24_data(args.local_isles_dir)
+        fetch_openneuro_data()
 
     build_and_validate_manifest()
 

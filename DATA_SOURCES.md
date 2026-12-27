@@ -153,3 +153,25 @@ To stay well under GitHub's 100 MB per-file limit, only the validated case manif
 - **Preprocessing & alignment verification (`scripts/prepare_cases.py`):**
   - Uses admission `raw_data/..._ncct.nii.gz` together with `derivatives/` (`space-ncct` `CTA`, follow-up `DWI`, `ADC`, `lesion-msk`, `lvo-msk`, `cow-msk`; 450 MB 4D `CTP` skipped).
   - Verified exact voxel-grid and 4×4 affine match (`LAS+`) across all 7 volumes per subject; `qform`/`sform` codes synchronized, `float64` `DWI`/`ADC` cast to `float32`, and masks cast to `uint8` (`intent_code=1002`) with zero coordinate change.
+
+### 9C. OpenNeuro `ds000244` — Individual Brain Charting (IBC, Healthy Normal Structural MRI)
+- **Subjects configured:** `openneuro-ibc-01` (`ds000244-sub-01`, `ses-00` healthy adult volunteer with `T1w`, `T2w SPACE`, and `3D FLAIR`, ~46.1 MB normalized).
+- **Source URL / DOI:** https://openneuro.org/datasets/ds000244 (`doi:10.18112/openneuro.ds000244.v1.0.0`, direct public S3 `s3://openneuro.org/ds000244/`).
+- **Citation:** Pinho, A. L., Amadon, A., Ruest, T., Fabre, M., Dohmatob, E., Denghien, I., ... & Thirion, B. (2018). *Individual Brain Charting, a high-resolution fMRI dataset for cognitive mapping*. Scientific Data, 5, 180105.
+- **License:** Creative Commons Zero (`CC0 1.0`) — Public Domain Dedication (commercial use permitted).
+- **Preprocessing & header audit (`scripts/prepare_cases.py`):**
+  - `T1w` (`240×256×160`, `1.0×1.0×1.1 mm`, `PSR+`, oblique `0.0°`, `float32`), `T2w` (`256×256×176`, `0.90×0.90×0.90 mm`, `PSR+`, oblique `0.2°`, `float32`), and `FLAIR` (`512×512×160`, `0.45×0.45×0.90 mm`, `PSR+`, oblique `0.2°`, `float64 → float32`).
+  - Kept in separate native scanner grids (`t1_native`, `t2_native`, `flair_native`) with `qform`/`sform` synchronized (`code=1`).
+
+### 9D. OpenNeuro `ds004889` — Stroke Outcome Optimization Project (SOOP, Acute Ischemic Stroke MRI)
+- **Subjects configured:**
+  - `soop-sub-36` (`ds004889-sub-36`, 85F, NIHSS 15, cardioembolic acute left hemispheric infarct, `26.8 mL`, ~17.1 MB normalized).
+  - `soop-sub-38` (`ds004889-sub-38`, 89+F, NIHSS 12, large-artery atherosclerosis focal left hemispheric infarct, `2.2 mL`, ~16.3 MB normalized).
+- **Source URL / DOI:** https://openneuro.org/datasets/ds004889 (`doi:10.18112/openneuro.ds004889.v1.1.2`, direct public S3 `s3://openneuro.org/ds004889/`).
+- **Authors:** Chris Rorden, John Absher, & Roger Newman-Norlund (University of South Carolina).
+- **License:** Creative Commons Zero (`CC0 1.0`) — Public Domain Dedication (commercial use permitted).
+- **Preprocessing & header audit (`scripts/prepare_cases.py`):**
+  - `DWI` Trace and `ADC` volumes shipped with a trailing singleton axis `(240, 240, Z, 1)` which was squeezed to 3D `(240, 240, Z)`.
+  - Verified exact voxel-grid and affine match (`LAS+`, `qform=sform=2`, oblique `5.12°` for `sub-36` and `2.42°` for `sub-38`) across `DWI`, `ADC`, and `lesionAcute` mask (`dwi_native`).
+  - `ADC` values audited in **`10⁻⁶ mm²/s`** (`p50=1059–1329`, `p98=2980–3230`), cast `float64 → float32`. Acute lesion masks saved as `uint8` (`intent_code=1002`).
+  - `T1w` (`RAS+`, oblique `14.42°`/`6.82°`) and `FLAIR` (`RAS+`, oblique `13.07°`/`3.31°`) cast `float64 → float32` and isolated into `t1_native` and `flair_native`.

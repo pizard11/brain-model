@@ -244,6 +244,8 @@ export function detectWindowLevelUnits(info: {
   }
   if (
     info.nativeSequence === 'T1' ||
+    info.nativeSequence === 'T2' ||
+    info.nativeSequence === 'FLAIR' ||
     info.nativeSequence === 'MRA' ||
     info.nativeSequence === 'DWI'
   ) {
