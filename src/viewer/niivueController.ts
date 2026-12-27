@@ -82,6 +82,7 @@ export class NiiVueController {
   // Active mode state
   private activeCase: CaseEntry | null = null;
   private isMniMode = false;
+  private blindMode = false;
   private currentCrosshairMm: [number, number, number] = [...DEFAULT_MNI_CROSSHAIR_MM];
   private currentSliceLayout: BrainSliceLayout = 'multiplanar';
 
@@ -397,6 +398,14 @@ export class NiiVueController {
     this.setCrosshairMm(caseEntry.defaultCrosshairMm ?? DEFAULT_MNI_CROSSHAIR_MM);
   }
 
+  setBlindMode(enabled: boolean): void {
+    this.blindMode = enabled;
+  }
+
+  isBlindMode(): boolean {
+    return this.blindMode;
+  }
+
   applyState(state: LayerState, forceResetWl = false): void {
     if (!this.isMniMode) return;
     const vols = this.nv.volumes;
@@ -427,53 +436,68 @@ export class NiiVueController {
 
     targetBase.opacity = state.baseVisible ? state.baseOpacity : 0;
 
-    this.nv.setOpacity(this.idxHO, state.hoVisible ? state.hoOpacity : 0);
-
-    if (this.activeSimulation?.isActive) {
+    if (this.blindMode) {
+      this.nv.setOpacity(this.idxHO, 0);
       this.nv.setOpacity(this.idxArtMajor, 0);
       this.nv.setOpacity(this.idxArtSub, 0);
-      const hasAny =
-        this.activeSimulation.infarctedSubIds.size > 0 ||
-        this.activeSimulation.atRiskSubIds.size > 0;
-      this.nv.setOpacity(
-        this.idxClotSim,
-        hasAny ? Math.max(state.arterialOpacity, 0.72) : 0
-      );
-    } else {
-      const showMajor =
-        state.arterialVisible && state.arterialLevel === 'major';
-      const showSub = state.arterialVisible && state.arterialLevel === 'sub';
-      this.nv.setOpacity(
-        this.idxArtMajor,
-        showMajor ? state.arterialOpacity : 0
-      );
-      this.nv.setOpacity(this.idxArtSub, showSub ? state.arterialOpacity : 0);
       this.nv.setOpacity(this.idxClotSim, 0);
-    }
+      this.nv.setOpacity(this.idxBorderZone, 0);
+      if (this.idxVascular !== null && vols[this.idxVascular]) {
+        this.nv.setOpacity(this.idxVascular, 0);
+      }
+      if (this.idxCTA !== null && vols[this.idxCTA]) {
+        this.nv.setOpacity(this.idxCTA, 0);
+      }
+      this.nv.opts.renderOverlayBlend = 0.65;
+    } else {
+      this.nv.setOpacity(this.idxHO, state.hoVisible ? state.hoOpacity : 0);
 
-    this.nv.setOpacity(
-      this.idxBorderZone,
-      state.watershedVisible ? state.watershedOpacity : 0
-    );
+      if (this.activeSimulation?.isActive) {
+        this.nv.setOpacity(this.idxArtMajor, 0);
+        this.nv.setOpacity(this.idxArtSub, 0);
+        const hasAny =
+          this.activeSimulation.infarctedSubIds.size > 0 ||
+          this.activeSimulation.atRiskSubIds.size > 0;
+        this.nv.setOpacity(
+          this.idxClotSim,
+          hasAny ? Math.max(state.arterialOpacity, 0.72) : 0
+        );
+      } else {
+        const showMajor =
+          state.arterialVisible && state.arterialLevel === 'major';
+        const showSub = state.arterialVisible && state.arterialLevel === 'sub';
+        this.nv.setOpacity(
+          this.idxArtMajor,
+          showMajor ? state.arterialOpacity : 0
+        );
+        this.nv.setOpacity(this.idxArtSub, showSub ? state.arterialOpacity : 0);
+        this.nv.setOpacity(this.idxClotSim, 0);
+      }
 
-    if (this.idxVascular !== null && vols[this.idxVascular]) {
-      const vascVol = vols[this.idxVascular];
-      vascVol.cal_min = state.vascularThreshold;
-      vascVol.cal_max = 65;
       this.nv.setOpacity(
-        this.idxVascular,
-        state.vascularVisible ? state.vascularOpacity : 0
+        this.idxBorderZone,
+        state.watershedVisible ? state.watershedOpacity : 0
       );
-    }
 
-    if (this.idxCTA !== null && vols[this.idxCTA]) {
-      this.nv.setOpacity(
-        this.idxCTA,
-        state.ctaVisible ? state.ctaOpacity : 0
-      );
-    }
+      if (this.idxVascular !== null && vols[this.idxVascular]) {
+        const vascVol = vols[this.idxVascular];
+        vascVol.cal_min = state.vascularThreshold;
+        vascVol.cal_max = 65;
+        this.nv.setOpacity(
+          this.idxVascular,
+          state.vascularVisible ? state.vascularOpacity : 0
+        );
+      }
 
-    this.nv.opts.renderOverlayBlend = state.vascularVisible ? 0.85 : 0.65;
+      if (this.idxCTA !== null && vols[this.idxCTA]) {
+        this.nv.setOpacity(
+          this.idxCTA,
+          state.ctaVisible ? state.ctaOpacity : 0
+        );
+      }
+
+      this.nv.opts.renderOverlayBlend = state.vascularVisible ? 0.85 : 0.65;
+    }
 
     const wantRad = state.convention === 'radiological';
     if (this.nv.opts.isRadiologicalConvention !== wantRad) {
@@ -979,7 +1003,7 @@ export class NiiVueController {
         visible: slot.spec.defaultVisible,
         opacity: slot.spec.defaultOpacity,
       };
-      const op = ms.visible ? ms.opacity : 0;
+      const op = this.blindMode ? 0 : ms.visible ? ms.opacity : 0;
       if (op > 0) anyMaskVisible = true;
       if (this.nv.volumes[slot.volIndex]) {
         this.nv.volumes[slot.volIndex].opacity = op;

@@ -1549,3 +1549,25 @@ body,
   align-items: center;
   justify-content: center;
 }
+
+/* ---------- Blind Raw-Scan Quiz Mode ---------- */
+
+#app.is-blind-mode .blind-hide {
+  display: none !important;
+}
+
+#app.is-blind-mode #tab-clot,
+#app.is-blind-mode #pane-clot,
+#app.is-blind-mode .sidebar-tabs {
+  display: none !important;
+}
+
+#app.is-blind-mode #btn-toggle-right,
+#app.is-blind-mode #pearl-card {
+  display: none !important;
+}
+
+#app.is-blind-mode #status-hover {
+  color: #fcd34d;
+  font-weight: 500;
+}

@@ -46,6 +46,10 @@ import {
   type CoordSpace,
 } from './utils/atlasLookup';
 import {
+  BLIND_MODE_STATUS_TEXT,
+  sanitizeBrainStateForBlindMode,
+} from './utils/blindMode';
+import {
   DEFAULT_NEURO_BOI_URL,
   buildNeuroBoiUrl,
   mapSimulationToNeuroBoi,
@@ -291,6 +295,7 @@ declare global {
       sampleMm: (mm: [number, number, number]) => CrosshairSelection;
       setCrosshairMm: (mm: [number, number, number]) => void;
       setBaseWindow: (calMin: number, calMax: number) => void;
+      setBlindMode: (enabled: boolean) => void;
       openCase: (caseId: string) => Promise<void>;
       backToCases: () => Promise<void>;
     };
@@ -372,6 +377,10 @@ async function bootstrap(): Promise<void> {
   let activeCase: CaseEntry | null = null;
   let convention: DisplayConvention = 'radiological';
   let lastSelection: CrosshairSelection | null = null;
+  let blindMode = false;
+  let savedRightCollapsedBeforeBlind: boolean | null = null;
+  let activeMniTab: 'layers' | 'clot' = 'layers';
+  let savedMniTabBeforeBlind: 'layers' | 'clot' | null = null;
 
   // Active UI panel instances
   const pearlCard = new PearlCard(pearlEl, null);
@@ -546,29 +555,32 @@ async function bootstrap(): Promise<void> {
     }
     const activeLabels = Array.from(labelSet);
 
-    return {
-      source: 'brain-model' as const,
-      version: 1 as const,
-      type: 'brainState' as const,
-      caseId: activeCase?.id ?? null,
-      caseLabel: activeCase?.title ?? null,
-      availableCases,
-      availableFindings,
-      coordSpace,
-      modality,
-      availableModalities,
-      windowLevel,
-      availableWindowPresets,
-      sliceType,
-      coords,
-      mni,
-      activeLabels,
-      occludedVessels,
-      collateralVessels,
-      infarctedSubIds,
-      indexedTargetCount: atlasLookup.getDynamicEntryCount(),
-      lastActionResult,
-    };
+    return sanitizeBrainStateForBlindMode(
+      {
+        source: 'brain-model' as const,
+        version: 1 as const,
+        type: 'brainState' as const,
+        caseId: activeCase?.id ?? null,
+        caseLabel: activeCase?.title ?? null,
+        availableCases,
+        availableFindings,
+        coordSpace,
+        modality,
+        availableModalities,
+        windowLevel,
+        availableWindowPresets,
+        sliceType,
+        coords,
+        mni,
+        activeLabels,
+        occludedVessels,
+        collateralVessels,
+        infarctedSubIds,
+        indexedTargetCount: atlasLookup.getDynamicEntryCount(),
+        lastActionResult,
+      },
+      blindMode
+    );
   };
 
   const broadcastBrainState = () => {
@@ -641,6 +653,7 @@ async function bootstrap(): Promise<void> {
       source?: unknown;
       version?: unknown;
       type?: unknown;
+      enabled?: unknown;
       timePhase?: unknown;
       fromNeuroBoi?: unknown;
       action?: {
@@ -748,6 +761,11 @@ async function bootstrap(): Promise<void> {
 
       if (actionType === 'requestBrainState' || actionType === 'getBrainState') {
         broadcastBrainState();
+        return;
+      }
+
+      if (actionType === 'brainBlindMode' && typeof action.enabled === 'boolean') {
+        applyBlindMode(action.enabled);
         return;
       }
 
@@ -1328,7 +1346,11 @@ async function bootstrap(): Promise<void> {
         const resultAction = 'setBrainView';
         let viewUpdated = false;
         if (action.tab === 'layers' || action.tab === 'clot') {
-          activeSetMniTab?.(action.tab);
+          if (blindMode && action.tab === 'clot') {
+            savedMniTabBeforeBlind = 'clot';
+          } else {
+            activeSetMniTab?.(action.tab);
+          }
           viewUpdated = true;
         }
         const resolvedLayout = resolveSliceLayout(
@@ -1390,6 +1412,18 @@ async function bootstrap(): Promise<void> {
     if (!isTrustedLocalOrigin(event.origin)) return;
     if (d.source === 'brain-model') return;
     if (d.version !== undefined && d.version !== 1) return;
+
+    if (d.type === 'brainBlindMode' && typeof d.enabled === 'boolean') {
+      const nextBlind = d.enabled;
+      commandQueue = commandQueue
+        .then(() => {
+          applyBlindMode(nextBlind);
+        })
+        .catch((err) => {
+          console.error('[brain-model] brainBlindMode failed:', err);
+        });
+      return;
+    }
 
     let incomingAction: Record<string, unknown> | null = null;
     if (d.type === 'brainCommand') {
@@ -1474,16 +1508,14 @@ async function bootstrap(): Promise<void> {
     wlHudEl.classList.remove('hidden');
   };
 
-  const handleSelection = (sel: CrosshairSelection) => {
-    lastSelection = sel;
-    if (coordX) coordX.textContent = sel.mm[0].toFixed(1);
-    if (coordY) coordY.textContent = sel.mm[1].toFixed(1);
-    if (coordZ) coordZ.textContent = sel.mm[2].toFixed(1);
-
-    pearlCard.render(sel, activeCase?.isMniReference ? activeSimResult : null);
-
-    if (statusHover) {
-      const parts: string[] = [];
+  const updateStatusHover = (sel: CrosshairSelection | null) => {
+    if (!statusHover) return;
+    if (blindMode) {
+      statusHover.textContent = BLIND_MODE_STATUS_TEXT;
+      return;
+    }
+    const parts: string[] = [];
+    if (sel) {
       if (sel.isMniReference) {
         if (sel.arterialSubLabel) parts.push(sel.arterialSubLabel.name);
         else if (sel.arterialMajorLabel) parts.push(sel.arterialMajorLabel.name);
@@ -1493,11 +1525,22 @@ async function bootstrap(): Promise<void> {
           parts.push(h.label ? h.label.name : h.maskName);
         }
       }
-      statusHover.textContent =
-        parts.length > 0
-          ? parts.join(' · ')
-          : 'Left-click/drag to snap crosshair · Right-click/drag 2D slice for live Window/Level.';
     }
+    statusHover.textContent =
+      parts.length > 0
+        ? parts.join(' · ')
+        : 'Left-click/drag to snap crosshair · Right-click/drag 2D slice for live Window/Level.';
+  };
+
+  const handleSelection = (sel: CrosshairSelection) => {
+    lastSelection = sel;
+    if (coordX) coordX.textContent = sel.mm[0].toFixed(1);
+    if (coordY) coordY.textContent = sel.mm[1].toFixed(1);
+    if (coordZ) coordZ.textContent = sel.mm[2].toFixed(1);
+
+    pearlCard.render(sel, activeCase?.isMniReference ? activeSimResult : null);
+
+    updateStatusHover(sel);
 
     if (activeCase && suppressIntermediateBroadcastDepth === 0) {
       broadcastBrainState();
@@ -1583,6 +1626,56 @@ async function bootstrap(): Promise<void> {
     syncSidebarLayout(true);
   });
 
+  const applyBlindMode = (enabled: boolean) => {
+    blindMode = enabled;
+    document.getElementById('app')?.classList.toggle('is-blind-mode', enabled);
+    controller.setBlindMode(enabled);
+
+    if (enabled) {
+      if (savedRightCollapsedBeforeBlind === null) {
+        savedRightCollapsedBeforeBlind = rightCollapsed;
+      }
+      rightCollapsed = true;
+      if (activeCase?.isMniReference) {
+        if (savedMniTabBeforeBlind === null) {
+          savedMniTabBeforeBlind = activeMniTab;
+        }
+        activeSetMniTab?.('layers');
+      }
+      if (viewerTitle) {
+        viewerTitle.textContent = 'Blind Raw-Scan Mode';
+      }
+    } else {
+      if (savedRightCollapsedBeforeBlind !== null) {
+        rightCollapsed = savedRightCollapsedBeforeBlind;
+        savedRightCollapsedBeforeBlind = null;
+      }
+      if (activeCase?.isMniReference && savedMniTabBeforeBlind !== null) {
+        activeSetMniTab?.(savedMniTabBeforeBlind);
+        savedMniTabBeforeBlind = null;
+      }
+      if (viewerTitle && activeCase) {
+        viewerTitle.textContent = activeCase.title;
+      }
+    }
+
+    if (activeCase?.isMniReference && activeMniState) {
+      controller.applyState(activeMniState);
+    } else if (activeCase && !activeCase.isMniReference && activeNativeState) {
+      controller.applyNativeState(activeNativeState);
+    }
+
+    syncSidebarLayout(true);
+    updateStatusHover(lastSelection);
+    if (!enabled) {
+      pearlCard.render(
+        lastSelection,
+        activeCase?.isMniReference ? activeSimResult : null
+      );
+    }
+    broadcastBrainState();
+  };
+
   let resizeRaf = 0;
   window.addEventListener('resize', () => {
     if (resizeRaf) return;
@@ -1617,7 +1710,10 @@ async function bootstrap(): Promise<void> {
     url.searchParams.set('case', caseEntry.id);
     window.history.replaceState({}, '', url.toString());
 
-    if (viewerTitle) viewerTitle.textContent = caseEntry.title;
+    if (viewerTitle) {
+      viewerTitle.textContent = blindMode ? 'Blind Raw-Scan Mode' : caseEntry.title;
+    }
+    updateStatusHover(null);
     if (viewerSubtitle) {
       viewerSubtitle.textContent = `${caseEntry.dataset} · ${caseEntry.coordinateSpaceLabel} · Educational Only`;
     }
@@ -1725,6 +1821,7 @@ async function bootstrap(): Promise<void> {
     const paneClot = sidebarEl.querySelector<HTMLElement>('#pane-clot')!;
 
     const setActiveTab = (tab: 'layers' | 'clot') => {
+      activeMniTab = tab;
       const isLayers = tab === 'layers';
       tabLayers.classList.toggle('active', isLayers);
       tabLayers.setAttribute('aria-selected', String(isLayers));
@@ -1737,7 +1834,14 @@ async function bootstrap(): Promise<void> {
     tabLayers.addEventListener('click', () => setActiveTab('layers'));
     tabClot.addEventListener('click', () => setActiveTab('clot'));
     if (new URL(window.location.href).searchParams.get('tab') === 'clot') {
-      setActiveTab('clot');
+      if (blindMode) {
+        savedMniTabBeforeBlind = 'clot';
+        setActiveTab('layers');
+      } else {
+        setActiveTab('clot');
+      }
+    } else {
+      setActiveTab('layers');
     }
 
     activeLayerPanel = new LayerPanel(
@@ -1979,6 +2083,7 @@ async function bootstrap(): Promise<void> {
     sampleMm: (mm) => controller.getLabelAtMm(mm),
     setCrosshairMm: (mm) => snapViewerToTargetMm(mm),
     setBaseWindow: (calMin, calMax) => controller.setBaseWindow(calMin, calMax),
+    setBlindMode: (enabled) => applyBlindMode(enabled),
     openCase: async (caseId: string) => {
       const target = manifest.cases.find((c) => c.id === caseId);
       if (!target) throw new Error(`Unknown caseId: ${caseId}`);

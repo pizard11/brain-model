@@ -249,7 +249,7 @@ export class LayerPanel {
         </div>
       </section>
 
-      <section class="layer-card ${this.state.vascularAvailable ? '' : 'disabled'}">
+      <section class="layer-card blind-hide ${this.state.vascularAvailable ? '' : 'disabled'}">
         <div class="layer-header">
           <label class="layer-toggle">
             <input
@@ -265,7 +265,7 @@ export class LayerPanel {
         ${vascBody}
       </section>
 
-      <section class="layer-card">
+      <section class="layer-card blind-hide">
         <div class="layer-header">
           <label class="layer-toggle">
             <input type="checkbox" id="chk-art" ${this.state.arterialVisible ? 'checked' : ''} />
@@ -295,7 +295,7 @@ export class LayerPanel {
         </div>
       </section>
 
-      <section class="layer-card">
+      <section class="layer-card blind-hide">
         <div class="layer-header">
           <label class="layer-toggle">
             <input type="checkbox" id="chk-ws" ${this.state.watershedVisible ? 'checked' : ''} />
@@ -317,7 +317,7 @@ export class LayerPanel {
         </div>
       </section>
 
-      <section class="layer-card">
+      <section class="layer-card blind-hide">
         <div class="layer-header">
           <label class="layer-toggle">
             <input type="checkbox" id="chk-ho" ${this.state.hoVisible ? 'checked' : ''} />
@@ -333,8 +333,8 @@ export class LayerPanel {
         </div>
       </section>
 
-      <h2 class="panel-heading">Optional &amp; Planned Slots</h2>
-      <div class="future-list">
+      <h2 class="panel-heading blind-hide">Optional &amp; Planned Slots</h2>
+      <div class="future-list blind-hide">
         ${ctaCard}
         <div class="future-item" title="/public/data/v3/${this.state.deepNucleiFilename ?? 'harvard_oxford_subcortical_182.nii.gz'}">
           <span>Deep Nuclei (H-O Subcortical)</span>

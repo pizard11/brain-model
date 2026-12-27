@@ -31,6 +31,10 @@ import {
   roundWlNumber,
   wlWwToCalRange,
 } from '../src/utils/windowLevel.ts';
+import {
+  BLIND_MODE_STRIPPED_KEYS,
+  sanitizeBrainStateForBlindMode,
+} from '../src/utils/blindMode.ts';
 
 function allBsHits(res: NeuroBoiMappingResult): NeuroBoiBrainstemHit[] {
   return res.state.lesions.flatMap((l) => l.brainstemHits ?? []);
@@ -650,4 +654,51 @@ console.log('\nALL 6 NEURO-BOI BRIDGE MAPPING CHECKS PASSED.');
   const res = mapSimulationToNeuroBoi(['L_P1'], [], 'chronic');
   assert.equal(res.state.lesions.length, 0, 'L_P1 without sub-ID 21 must emit 0 lesions');
   console.log('PASS 13: L_P1 without sub-ID 21 emits 0 lesions (no Weber)');
+}
+
+// 14. Blind Raw-Scan Mode strips spoiler fields from brainState
+{
+  const samplePayload = {
+    source: 'brain-model',
+    version: 1,
+    type: 'brainState',
+    caseId: 'isles24-0002',
+    caseLabel: 'ISLES 2024 #0002',
+    availableCases: [{ id: 'isles24-0002', label: 'ISLES 2024 #0002' }],
+    availableFindings: ['Infarct Core (184.4 mL)', 'Acute LVO Clot Site (CTA)'],
+    coordSpace: 'native',
+    modality: 'dwi',
+    windowLevel: { wl: 291, ww: 582, units: 'intensity', dataRange: [0, 733] },
+    sliceType: 'multiplanar',
+    coords: [20.3, -77.0, -128.7],
+    mni: null,
+    activeLabels: ['Infarct Core', 'Left M1'],
+    occludedVessels: ['L_M1'],
+    collateralVessels: ['L_A2'],
+    infarctedSubIds: [5, 7, 9, 11],
+  };
+
+  const blind = sanitizeBrainStateForBlindMode(samplePayload, true);
+  assert.equal(blind.blindMode, true, 'Blind payload must set blindMode: true');
+  for (const key of BLIND_MODE_STRIPPED_KEYS) {
+    assert.equal(key in blind, false, `Blind payload must omit spoiler key "${key}"`);
+  }
+  assert.equal(blind.caseId, 'isles24-0002');
+  assert.equal(blind.modality, 'dwi');
+  assert.deepEqual(blind.windowLevel, samplePayload.windowLevel);
+  assert.equal(blind.sliceType, 'multiplanar');
+  assert.deepEqual(blind.coords, [20.3, -77.0, -128.7]);
+
+  const unblind = sanitizeBrainStateForBlindMode(samplePayload, false);
+  assert.equal(unblind.blindMode, false, 'Non-blind payload must set blindMode: false');
+  for (const key of BLIND_MODE_STRIPPED_KEYS) {
+    assert.equal(key in unblind, true, `Non-blind payload must preserve key "${key}"`);
+  }
+  assert.deepEqual(unblind.activeLabels, samplePayload.activeLabels);
+  assert.deepEqual(unblind.occludedVessels, samplePayload.occludedVessels);
+  assert.deepEqual(unblind.collateralVessels, samplePayload.collateralVessels);
+  assert.deepEqual(unblind.infarctedSubIds, samplePayload.infarctedSubIds);
+  assert.deepEqual(unblind.availableFindings, samplePayload.availableFindings);
+
+  console.log('PASS 14: Blind Raw-Scan Mode strips spoiler fields from brainState');
 }

@@ -178,7 +178,7 @@ export class NativeCasePanel {
                 ? `<span class="swatch" style="background:rgb(${m.color[0]},${m.color[1]},${m.color[2]})"></span>`
                 : '';
               return `
-                <section class="layer-card">
+                <section class="layer-card blind-hide">
                   <div class="layer-header">
                     <label class="layer-toggle">
                       <input
@@ -209,7 +209,7 @@ export class NativeCasePanel {
             })
             .join('')
         : `
-          <section class="layer-card">
+          <section class="layer-card blind-hide">
             <p class="layer-desc">No native segmentation masks registered for this sequence space.</p>
           </section>
         `;
@@ -221,7 +221,7 @@ export class NativeCasePanel {
     const landmarksHtml =
       activeLandmarks.length > 0
         ? `
-          <section class="layer-card">
+          <section class="layer-card blind-hide">
             <div class="layer-header">
               <span class="card-title">Snap to Target / Finding</span>
               <span class="layer-badge">Native mm</span>
@@ -289,12 +289,12 @@ export class NativeCasePanel {
         </div>
       </section>
 
-      <h2 class="panel-heading">Subject-Native Masks</h2>
+      <h2 class="panel-heading blind-hide">Subject-Native Masks</h2>
       ${masksHtml}
 
       ${landmarksHtml}
 
-      <section class="layer-card safety-card">
+      <section class="layer-card safety-card blind-hide">
         <div class="layer-header">
           <span class="card-title">Native-Space Guardrail</span>
           <span class="layer-badge slot">MNI152 Off</span>

@@ -17,6 +17,9 @@
       .seg button.active { background: rgba(56,189,248,0.18); color: #bae6fd; }
       .status { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: #9cb0c9; }
       .panes { display: grid; grid-template-columns: 1fr 1fr; height: calc(100vh - 42px); background: #233042; gap: 2px; }
+      .panes.brain-collapsed { grid-template-columns: 1fr; gap: 0; }
+      .panes.brain-collapsed #brain-pane-wrap { display: none; }
+      .seg.hidden { display: none; }
       .pane-wrap { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; }
       .mystery-shield { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(10, 15, 22, 0.92); backdrop-filter: blur(8px); text-align: center; }
       .mystery-shield.hidden { display: none; }
@@ -32,14 +35,14 @@
       <div class="title">NeuroAtlas ↔ Neuro Boi <span class="pill">Live Split Workbench</span></div>
       <div class="controls">
         <span class="status" id="sync-status">Ready · drop a clot on the left</span>
-        <div class="seg" role="group" aria-label="Clinical time phase">
+        <div class="seg" id="phase-seg" role="group" aria-label="Clinical time phase">
           <button type="button" id="btn-acute">Acute (Shock)</button>
           <button type="button" id="btn-chronic" class="active">Chronic</button>
         </div>
       </div>
     </header>
-    <div class="panes">
-      <div class="pane-wrap">
+    <div class="panes" id="panes">
+      <div class="pane-wrap" id="brain-pane-wrap">
         <iframe id="pane-brain" src="/?case=mni152-reference&amp;tab=clot&amp;embed=1" title="NeuroAtlas Brain Model"></iframe>
         <div id="brain-mystery-shield" class="mystery-shield hidden" role="status" aria-live="polite">
           <div class="mystery-shield-card">
@@ -71,6 +74,8 @@
         'setClot',
         'setBrainClot',
       ]);
+      const panesEl = document.getElementById('panes');
+      const phaseSegEl = document.getElementById('phase-seg');
       const brainFrame = document.getElementById('pane-brain');
       const boiFrame = document.getElementById('pane-boi');
       const mysteryShieldEl = document.getElementById('brain-mystery-shield');
@@ -80,19 +85,34 @@
       let boiTargetOrigin = BOI_ORIGIN;
       let phase = 'chronic';
       let mysteryActive = false;
+      let mysteryRevealImaging = false;
       let lastSyncText = 'Ready · drop a clot on the left';
       let lastVessel = null;
       let lastSyncMsg = null;
       let lastBrainStateMsg = null;
 
-      function updateMysteryUi(active) {
+      function postBrainBlindMode(enabled) {
+        brainFrame.contentWindow?.postMessage(
+          {
+            source: 'neuro-boi',
+            version: 1,
+            type: 'brainBlindMode',
+            enabled: Boolean(enabled),
+          },
+          window.location.origin
+        );
+      }
+
+      function updateMysteryUi(active, revealImaging = false) {
         mysteryActive = active;
-        mysteryShieldEl?.classList.toggle('hidden', !active);
+        mysteryRevealImaging = Boolean(active && revealImaging);
+        panesEl?.classList.toggle('brain-collapsed', active && !mysteryRevealImaging);
+        mysteryShieldEl?.classList.add('hidden');
         btnAcute.disabled = active;
         btnChronic.disabled = active;
-        statusEl.textContent = active
-          ? 'Mystery Mode active · Brain Atlas masked'
-          : lastSyncText;
+        phaseSegEl?.classList.toggle('hidden', active);
+        statusEl.textContent = active ? 'Mystery Mode Active' : lastSyncText;
+        postBrainBlindMode(active);
       }
 
       function setPhase(next) {
@@ -152,8 +172,15 @@
 
         if (d.source === 'neuro-boi') {
           if (!isLocalDevOrigin(e.origin)) return;
+          if (e.source === boiFrame.contentWindow) {
+            boiTargetOrigin = e.origin;
+          }
           if (d.type === 'mysteryState' && typeof d.active === 'boolean') {
-            updateMysteryUi(d.active);
+            updateMysteryUi(d.active, Boolean(d.revealImaging));
+            return;
+          }
+          if (d.type === 'brainBlindMode' && typeof d.enabled === 'boolean') {
+            postBrainBlindMode(d.enabled);
             return;
           }
           if (
@@ -212,6 +239,10 @@
         lastVessel = d.meta?.vessel ?? null;
         lastSyncText = lastVessel ? `Synced ${lastVessel} (${phase})` : `Synced normal (${phase})`;
         statusEl.textContent = lastSyncText;
+      });
+
+      brainFrame.addEventListener('load', () => {
+        if (mysteryActive) postBrainBlindMode(true);
       });
 
       boiFrame.addEventListener('load', () => {
