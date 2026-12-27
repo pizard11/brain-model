@@ -360,6 +360,8 @@ async function bootstrap(): Promise<void> {
       action?: {
         type?: unknown;
         vessel?: unknown;
+        segment?: unknown;
+        clot?: unknown;
         tab?: unknown;
         layout?: unknown;
         sliceType?: unknown;
@@ -367,10 +369,12 @@ async function bootstrap(): Promise<void> {
         variant?: unknown;
         enabled?: unknown;
         target?: unknown;
+        query?: unknown;
         mni?: unknown;
         modality?: unknown;
         value?: unknown;
         layer?: unknown;
+        name?: unknown;
         visible?: unknown;
         opacity?: unknown;
         level?: unknown;
@@ -401,13 +405,14 @@ async function bootstrap(): Promise<void> {
     if (
       (d.source === 'neuro-boi' ||
         (d.source === 'workbench' && event.origin === window.location.origin)) &&
-      d.version === 1 &&
+      (d.version === undefined || d.version === 1) &&
       d.type === 'brainCommand' &&
       isTrustedLocalOrigin(event.origin) &&
       d.action &&
       typeof d.action === 'object'
     ) {
       const action = d.action;
+      console.debug('[brain-model] incoming brainCommand:', action);
 
       if (action.type === 'requestBrainState') {
         broadcastBrainState();
@@ -415,9 +420,23 @@ async function bootstrap(): Promise<void> {
       }
 
       if (action.type === 'setClot') {
-        if (!activeCase?.isMniReference || !activeSimConfig) return;
-        const resolved = resolveVesselId(action.vessel);
-        if (resolved === undefined) return;
+        if (!activeCase?.isMniReference || !activeSimConfig) {
+          console.debug('[brain-model] ignoring setClot: MNI case not active');
+          return;
+        }
+        const rawVessel =
+          action.vessel !== undefined
+            ? action.vessel
+            : action.segment !== undefined
+              ? action.segment
+              : action.clot !== undefined
+                ? action.clot
+                : action.value;
+        const resolved = resolveVesselId(rawVessel);
+        if (resolved === undefined) {
+          console.debug('[brain-model] unhandled setClot vessel:', rawVessel);
+          return;
+        }
         applyMniSimulation({
           ...activeSimConfig,
           occludedVessel: resolved,
@@ -425,24 +444,47 @@ async function bootstrap(): Promise<void> {
         return;
       }
 
-      if (action.type === 'setCrosshair' || action.type === 'focusTarget') {
+      if (
+        action.type === 'setBrainCrosshair' ||
+        action.type === 'setCrosshair' ||
+        action.type === 'focusTarget'
+      ) {
         const directMm = parseMniTuple(action.mni);
+        const targetQuery =
+          typeof action.target === 'string'
+            ? action.target
+            : typeof action.query === 'string'
+              ? action.query
+              : typeof action.value === 'string'
+                ? action.value
+                : null;
         const resolvedMm =
-          directMm ??
-          (typeof action.target === 'string'
-            ? lookupTarget(action.target)
-            : null);
+          directMm ?? (targetQuery ? lookupTarget(targetQuery) : null);
         if (resolvedMm) {
           controller.setCrosshairMm(resolvedMm);
+        } else {
+          console.debug(
+            '[brain-model] unhandled crosshair target:',
+            action
+          );
         }
         return;
       }
 
-      if (action.type === 'setModality') {
-        if (!activeCase?.isMniReference || !activeMniState) return;
+      if (action.type === 'setBrainModality' || action.type === 'setModality') {
+        if (!activeCase?.isMniReference || !activeMniState) {
+          console.debug('[brain-model] ignoring setModality: MNI case not active');
+          return;
+        }
         const nextMod = resolveModality(action.modality ?? action.value);
-        if (!nextMod) return;
-        if (nextMod !== 'mri' && !activeMniState.ctAvailable) return;
+        if (!nextMod) {
+          console.debug('[brain-model] unhandled modality:', action);
+          return;
+        }
+        if (nextMod !== 'mri' && !activeMniState.ctAvailable) {
+          console.debug('[brain-model] CT modality unavailable');
+          return;
+        }
         const savedMm: [number, number, number] = lastSelection?.mm
           ? [...lastSelection.mm]
           : controller.getCurrentCrosshairMm();
@@ -456,16 +498,30 @@ async function bootstrap(): Promise<void> {
         return;
       }
 
-      if (action.type === 'setLayer') {
-        if (!activeCase?.isMniReference || !activeMniState) return;
-        if (typeof action.layer !== 'string') return;
-        const layerNorm = action.layer.trim().toLowerCase();
+      if (action.type === 'setBrainLayer' || action.type === 'setLayer') {
+        if (!activeCase?.isMniReference || !activeMniState) {
+          console.debug('[brain-model] ignoring setLayer: MNI case not active');
+          return;
+        }
+        const rawLayer =
+          typeof action.layer === 'string'
+            ? action.layer
+            : typeof action.name === 'string'
+              ? action.name
+              : null;
+        if (!rawLayer) {
+          console.debug('[brain-model] unhandled setLayer (missing layer):', action);
+          return;
+        }
+        const layerNorm = rawLayer.trim().toLowerCase();
         const explicitVis =
-          typeof action.visible === 'boolean'
-            ? action.visible
-            : typeof action.enabled === 'boolean'
-              ? action.enabled
-              : undefined;
+          typeof action.enabled === 'boolean'
+            ? action.enabled
+            : typeof action.visible === 'boolean'
+              ? action.visible
+              : typeof action.value === 'boolean'
+                ? action.value
+                : undefined;
         const nextOpacity =
           typeof action.opacity === 'number' && Number.isFinite(action.opacity)
             ? Math.min(1, Math.max(0, action.opacity))
@@ -501,6 +557,8 @@ async function bootstrap(): Promise<void> {
           activeMniState.hoVisible = explicitVis ?? !activeMniState.hoVisible;
           if (nextOpacity !== undefined) activeMniState.hoOpacity = nextOpacity;
           changed = true;
+        } else {
+          console.debug('[brain-model] unhandled layer name:', rawLayer);
         }
 
         if (changed) {
@@ -517,7 +575,7 @@ async function bootstrap(): Promise<void> {
           activeSetMniTab?.(action.tab);
         }
         const resolvedLayout = resolveSliceLayout(
-          action.sliceType ?? action.layout ?? action.view
+          action.sliceType ?? action.layout ?? action.view ?? action.value
         );
         if (resolvedLayout) {
           controller.setSliceLayout(resolvedLayout);
@@ -547,7 +605,10 @@ async function bootstrap(): Promise<void> {
         if (viewUpdated) {
           broadcastBrainState();
         }
+        return;
       }
+
+      console.debug('[brain-model] unhandled brainCommand action:', action);
     }
   });
 

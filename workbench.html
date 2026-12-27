@@ -72,9 +72,18 @@
         const d = e.data;
         if (!d || typeof d !== 'object') return;
 
-        if (d.source === 'neuro-boi' && d.version === 1 && d.type === 'brainCommand') {
-          if (!isLocalDevOrigin(e.origin)) return;
+        if (d.source === 'neuro-boi' && (d.version === undefined || d.version === 1) && d.type === 'brainCommand') {
+          if (!isLocalDevOrigin(e.origin)) {
+            console.debug('[workbench] dropped brainCommand from untrusted origin:', e.origin, d);
+            return;
+          }
+          console.debug('[workbench] relaying brainCommand to brain-model:', d.action);
           brainFrame.contentWindow?.postMessage(d, window.location.origin);
+          return;
+        }
+
+        if (d.source === 'neuro-boi') {
+          console.debug('[workbench] unhandled neuro-boi message:', d);
           return;
         }
 
